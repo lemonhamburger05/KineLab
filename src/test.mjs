@@ -176,3 +176,44 @@ for(const a of Object.values(actions)){
  }
 }
 console.log('Teaching cues, phase symmetry, moment arms, fixed grips and comparison presets passed')
+
+import {installSize,baseSize,scaled,validateSize,measure,bodyY} from './anthropometry.js'
+import {papers} from './research.js'
+import records from './review.json' with {type:'json'}
+assert.deepEqual(Object.keys(records).sort(),Object.keys(actions).sort())
+assert.equal(new Set(papers.map(p=>p[0])).size,papers.length)
+for(const p of papers)for(const id of (p[4]+' '+p[5]).trim().split(' '))assert.ok(actions[id],id)
+const pins=[[100,10],[100,1710],[100,328],[160,615],[200,856],[103,850],[105,1265],[108,1637]]
+const measured=measure(pins,170)
+assert.equal(measured.error,'')
+near(measured.size.fore,24.4)
+assert.deepEqual(measure(pins.map(p=>p.map(v=>v*2)),170),measured)
+assert.ok(measure(pins.slice(0,7),170).error)
+assert.ok(measure(pins.toReversed(),170).error)
+assert.ok(validateSize({...baseSize,fore:80}))
+const torque0=moment(actions.barCurl,85,16)
+for(const profile of [scaled(155),scaled(195),{...baseSize,fore:30,upper:26,thigh:45,shin:34}]){
+ installSize(profile)
+ near(bodyY(1.70),profile.height/100)
+ near(bodyY(.445)-bodyY(.073),profile.shin/100)
+ near(bodyY(.86)-bodyY(.445),profile.thigh/100)
+ assert.notEqual(moment(actions.barCurl,85,16),torque0)
+ for(const a of Object.values(actions))for(const gear of a.gears){
+  const act=configure(a.id,{gear})
+  for(const time of [0,1.5,3,4.5,6]){
+   const angle=angleAt(act,time),pose=resolve(act,angle)
+   assert.ok(Number.isFinite(moment(act,angle,act.kg)),a.id)
+   near(pose.root.distanceTo(pose.elbow)*100,profile.upper)
+   near(pose.elbow.distanceTo(pose.wrist)*100,profile.fore)
+   if(act.hanging)near(pose.hand.y,2.17)
+   if(act.leg){
+    const gap=(a,b)=>Math.hypot(a.y-b.y,a.z-b.z)
+    near(gap(pose.hipPoint,pose.kneePoint),Math.hypot(profile.thigh/100,.013))
+    near(gap(pose.kneePoint,pose.anklePoint),Math.hypot(profile.shin/100,.024))
+   }
+  }
+ }
+}
+installSize(null)
+near(moment(actions.barCurl,85,16),torque0)
+console.log('Proportion calibration, three body profiles, motion lengths and evidence mappings passed')

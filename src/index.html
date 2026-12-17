@@ -14,6 +14,7 @@
   <div class="brand"><svg viewBox="0 0 39 30" width="38" height="32" aria-hidden="true" fill="currentColor"><path d="M.3 28 11 2h7.4L7.6 28zM13.2 19.2 29.4 2h9L23.1 18.3l6.8 9.7H21z"/></svg>KineLab</div>
   <span class="brandline"></span><span class="brand-cn">运动解剖实验室</span>
   <div class="spacer"></div>
+  <button id="profile" class="headbtn" aria-haspopup="dialog"><i data-i="Scan"></i>我的模型</button>
   <button id="library" class="headbtn" aria-haspopup="dialog"><i data-i="LayoutGrid"></i>动作库</button>
   <button id="offline" class="headbtn" title="保存离线网页" aria-label="保存离线网页"><i data-i="Download"></i><span>离线版</span></button>
   <button id="share" class="headbtn" aria-label="复制当前动作链接" title="复制当前动作链接"><i data-i="Link2"></i><span>分享动作</span></button>
@@ -140,13 +141,13 @@
     </div>
     <div id="tryBlock"><div class="labHead"><b>同进度 · 双模型</b><button id="split">并排查看</button></div>
      <p id="watch"></p><button id="tryChange"></button><button id="tuneLab">自己调节参数</button></div>
-    <button id="sources">依据、假设与局限 <i data-i="BookOpen"></i></button>
+    <button id="sources">研究依据与局限 <i data-i="BookOpen"></i></button>
   </section>
   <section class="card muscles">
     <div class="section-title muscleHeading"><i data-i="ScanLine"></i><h2>肌肉观察</h2><button id="toTune">动作调节<i data-i="SlidersHorizontal"></i></button></div>
     <div class="selectbar"><span id="selectionCount" aria-live="polite"></span><button id="openAtlas">细分肌群</button><label class="isolate">仅看所选<input type="checkbox" id="isolate" class="switch"></label></div>
     <div id="list"></div>
-    <div id="description"><div class="descHead"><div id="contraction"></div><button id="intensityHelp" title="了解发力示意">亮度为估计<i data-i="Info"></i></button></div><p id="note"></p></div>
+    <div id="description"><div class="descHead"><div id="contraction"></div><button id="intensityHelp" title="查看亮度说明和研究依据">亮度为估计<i data-i="Info"></i></button></div><p id="note"></p></div>
   </section>
   <section class="card" id="atlas" hidden>
    <div class="section-title"><i data-i="ScanLine"></i><h2>细分肌群</h2><button id="closeAtlas">返回概览<i data-i="X"></i></button></div>

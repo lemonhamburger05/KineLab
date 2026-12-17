@@ -1,3 +1,4 @@
+import {showResearch} from './research.js'
 import {deviationExample,attachments,experiment,evidence,lengthCue} from './study.js'
 import {createScene,clamp} from './scene'
 import {BookOpen,Lightbulb,LayoutGrid, Link2, Activity, ArrowDown, ArrowUp, BicepsFlexed, Bone, Box, Check, ChevronDown, CircleHelp, Download, Dumbbell, FoldHorizontal, Info, Maximize, Minimize, Minus, Mouse, Pause, Play, Plus, Repeat, RotateCcw, Scan, ScanLine, SkipBack, SlidersHorizontal, UnfoldHorizontal, X} from 'lucide'
@@ -57,7 +58,7 @@ const guidance=`<table><tr><td>旋转与缩放</td><td>拖动旋转，滚轮或�
 function mechanics(){
  if(ex.leg){
   const p=resolve(ex,angleAt(t))
-  const info={squat:'估算单侧膝外力矩。躯干、头与双臂按体重的 68% 估计，由两侧平分，另计单侧大腿约 10% 体重。',hinge:'估算单侧髋外力矩。躯干、头与双臂按体重的 68% 估计，由两侧平分，质心取髋上方沿躯干 0.30 米。',calf:'估算单侧踝外力矩。假设双脚均匀承重，地面支撑力竖直向上，作用点简化到前脚掌。'}
+  const info={squat:'估算单侧膝外力矩。躯干、头与双臂按体重的 68% 估计，由两侧平分，另计单侧大腿约 10% 体重。',hinge:'估算单侧髋外力矩。躯干、头与双臂按体重的 68% 估计，由两侧平分，质心取髋上方沿躯干 '+(.30*proportions.trunk).toFixed(2)+' 米。',calf:'估算单侧踝外力矩。假设双脚均匀承重，地面支撑力竖直向上，作用点简化到前脚掌。'}
   return '<p>'+info[ex.pattern]+' '+(kg?'每侧另计一只哑铃的重量。':'本次为徒手练习。')+'将各外力乘以到关节的水平力臂后相加，取绝对值。</p><div class="formula">体重 '+ex.settings.mass+' kg · 每手 '+kg+' kg<br>等效力臂 '+p.arm.toFixed(3)+' m · '+p.loadMoment.toFixed(1)+' N·m</div><p>关节角度相对站姿。曲线是对称、缓慢运动的简化估计，未模拟惯性和足底压力变化，不能用于计算单块肌肉的力量或个人安全负重。</p>'
  }
  const p=resolve(ex,angleAt(t)),arm=p.arm
@@ -431,7 +432,8 @@ function activate(keep,renderControls){
  el('leanQuick').hidden=!isBent(ex)
  setText('leanValue','俯身 '+c.lean+'°')
  setText('exerciseName',ex.title)
- setText('englishName',(ex.gear===actions[ex.id].gear?ex.en:gearName[ex.gear]+' · 自选变式')+' · '+(ex.leg?'双侧':ex.both?'双手':'单手')+(location.protocol==='file:'?' · 离线':''))
+ el('profile').classList.toggle('personalOn',!!currentSize)
+ setText('englishName',(currentSize?'我的比例 · ':'')+(ex.gear===actions[ex.id].gear?ex.en:gearName[ex.gear]+' · 自选变式')+' · '+(ex.leg?'双侧':ex.both?'双手':'单手')+(location.protocol==='file:'?' · 离线':''))
  setText('angleName',ex.motion+'角度')
  setText('weightName',gearWeight(ex))
  setText('torqueName',ex.hanging?'单侧肩外力矩':ex.leg?'单侧'+ex.joint+'关节外力矩':ex.equipment+'对'+ex.joint+'的力矩')
@@ -552,14 +554,14 @@ async function share(){
  if(savedCustom){toast('请结束代偿演示后再分享个人设置');return}
  const url=new URL(location.href)
  url.search=''
- const settings=Object.keys(ex.settings).map(k=>k+'='+ex.settings[k]).join('&')
- url.hash='exercise='+ex.id+'&muscles='+chosen.join(',')+'&kg='+kg+'&time='+t.toFixed(3)+'&'+settings+'&track='+(tracking||tuning&&panel==='wrist'?1:0)
+ const settings=Object.keys(ex.settings).filter(k=>k!=='mass'&&(k!=='height'||ex.anchor)).map(k=>k+'='+ex.settings[k]).join('&')
+ url.hash='exercise='+ex.id+'&muscles='+chosen.join(',')+(ex.hanging?'':'&kg='+kg)+'&time='+t.toFixed(3)+'&'+settings+'&track='+(tracking||tuning&&panel==='wrist'?1:0)
  try{
   await navigator.clipboard.writeText(url.href)
-  toast('已复制动作链接，包含姿势、肌肉、重量和进度')
+  toast('已复制动作链接，不含个人尺寸和体重')
  }catch{
   play(false);closeMenus();setText('dialogTitle','分享当前动作')
-  el('dialogBody').innerHTML='<p>复制下方链接，可分享当前动作、姿势、肌肉选择、重量和进度。</p><input class="sharelink" readonly aria-label="动作链接">'
+  el('dialogBody').innerHTML='<p>复制下方链接，可分享当前动作、姿势、肌肉选择、器械重量和进度。个人尺寸和体重不会分享。</p><input class="sharelink" readonly aria-label="动作链接">'
   const field=$('.sharelink');field.value=url.href;field.onclick=()=>field.select()
   el('dialog').showModal();el('dialog').scrollTop=0;field.focus();field.select()
  }
@@ -610,6 +612,7 @@ function explain(type){
  const names={lesson:ex.name+' · 动作要领',heat:'如何看发力高亮',glossary:'关节与握法'}
  const l=lessons[ex.id]
  const heat=evidence+'<p>每种颜色代表一块肌肉。模型越亮、标注旁亮起的格数越多，该肌肉在当前模型中的参与提示越强。等长停留和下放阶段也可能在用力。</p><p>亮度由训练角色、外力臂、重量、动作阶段和姿势等启发式规则生成。不同人的真实发力可能差别很大，不能把亮度当作肌电、力量或训练效果。拮抗肌的长度变化也不等于主动发力。</p><p>手腕与前臂页会同时标出两组腕肌。桡侧包括桡侧腕屈肌与桡侧腕长、短伸肌，尺侧包括尺侧腕屈肌与腕伸肌。同组中的肌肉不一定同时收缩。</p>'
+ if(type==='heat')return showResearch(ex,heat)
  const rows=type==='lesson'?[['参考动作',l.cue],['感受发力',l.feel],['常见调整',l.avoid],['试一试',hint(lastEdit,custom)]]:glossary
  setText('dialogTitle',names[type])
  el('dialogBody').innerHTML=type==='heat'?heat:'<table>'+rows.map(([k,v])=>'<tr><td>'+k+'</td><td>'+v+'</td></tr>').join('')+'</table><p class="disclaimer">模型不会识别你的实际姿势。请在舒适范围内练习，若出现关节疼痛，请停止动作。</p>'
@@ -745,7 +748,7 @@ function wireStudy(){
  click('study',()=>openStudy('segment'));click('different',()=>openStudy('check'))
  click('segmentTab',()=>switchStudy('segment'));click('checkTab',()=>switchStudy('check'))
  click('leaveLab',()=>showAdjust(false));click('studyMath',()=>showGuide(true))
- click('sources',()=>{play(false);setText('dialogTitle','依据、假设与局限');el('dialogBody').innerHTML=evidence;el('dialog').showModal();el('dialog').scrollTop=0})
+ click('sources',()=>explain('heat'))
  click('split',()=>setSplit(!split));click('splitTune',()=>setSplit(!split))
  click('tuneLab',()=>{showAdjust(true);setSplit(true)})
  click('tryChange',()=>{
@@ -833,7 +836,32 @@ function showGuide(isFormula=false){
  }
  el('dialog').showModal();el('dialog').scrollTop=0
 }
+import {installSize,proportions} from './anthropometry.js'
+import {openCalibration,loadSize} from './calibration.js'
+let currentSize=loadSize()
+function previewSize(p){
+ const calc=profile=>{
+  installSize(profile)
+  const model=configure(custom.id,custom.settings)
+  if(model.leg)model.kg=kg
+  return getMoment(model,getAngle(model,t),kg).toFixed(1)
+ }
+ try{
+  return custom.joint+'关节外力矩 · '+t.toFixed(1)+' 秒　标准 '+calc(null)+' → 当前 '+calc(p)+' N·m。同一进度与负荷下的单侧估计。'
+ }finally{installSize(currentSize)}
+}
+function applySize(p,note){
+ showAdjust(false)
+ const view=scene.state.view
+ second?.dispose();second=null
+ scene.dispose();currentSize=p;installSize(p)
+ scene=createScene(canvas,schedule)
+ custom=configure(custom.id,custom.settings);reference=referenceFor(custom)
+ activate(false,true);switchView(view)
+ toast(note||(p?'已按你的比例更新全部动作':'已恢复标准模型并清除个人尺寸'))
+}
 function wire(){
+ click('profile',()=>{play(false);closeMenus();endDemo();openCalibration(currentSize,applySize,previewSize)})
  const touch=matchMedia('(pointer: coarse)').matches||window.innerWidth<650
  const refreshHint=()=>{
   $('.hint').innerHTML=window.innerWidth<=365?'拖动器械调节姿势':(touch||window.innerWidth<650)?'单指旋转<span>·</span>双指缩放<span>·</span>拖动器械调姿势':icon('Mouse')+'拖动旋转<span>·</span>滚轮缩放<span>·</span>拖动器械调节姿势'
@@ -951,6 +979,7 @@ function wire(){
  document.addEventListener('visibilitychange',()=>{if(document.hidden&&playing)play(false)})
 }
 try{
+ installSize(currentSize)
  wire()
  scene=createScene(canvas,schedule)
  ready=true

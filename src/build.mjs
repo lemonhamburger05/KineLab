@@ -1,3 +1,18 @@
+import {createHash} from 'node:crypto'
+import {actions} from './motion.js'
+import ledger from './review.json' with {type:'json'}
+const hash=createHash('sha256')
+for(const name of fs.readdirSync('.').filter(n=>n.endsWith('.js')||['geo.bin','data.json','index.html'].includes(n)).sort()){
+ hash.update(name).update(fs.readFileSync(name))
+}
+const digest=hash.digest('hex')
+console.log('Review digest',digest)
+if(Object.keys(ledger).length!==Object.keys(actions).length)throw Error('Action ledger mismatch')
+for(const id of Object.keys(actions)){
+ const entry=ledger[id]
+ if(entry?.status==='pending')continue
+ if(entry?.status!=='reviewed'||entry.digest!==digest||!['reviewer','credentials','scope','conflicts','report'].every(k=>typeof entry[k]==='string'&&entry[k].trim())||!entry.report.startsWith('https://')||!/^\d{4}-\d{2}-\d{2}$/.test(entry.date))throw Error('Review incomplete or outdated for '+id)
+}
 import * as fs from 'node:fs'
 import * as zlib from 'node:zlib'
 import {build} from 'esbuild'

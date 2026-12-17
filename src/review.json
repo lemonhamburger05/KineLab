@@ -1,0 +1,119 @@
+{
+  "curl": {
+    "status": "pending"
+  },
+  "hammer": {
+    "status": "pending"
+  },
+  "cable": {
+    "status": "pending"
+  },
+  "pushdown": {
+    "status": "pending"
+  },
+  "lateral": {
+    "status": "pending"
+  },
+  "front": {
+    "status": "pending"
+  },
+  "pulldown": {
+    "status": "pending"
+  },
+  "barCurl": {
+    "status": "pending"
+  },
+  "ezCurl": {
+    "status": "pending"
+  },
+  "row": {
+    "status": "pending"
+  },
+  "highRow": {
+    "status": "pending"
+  },
+  "press": {
+    "status": "pending"
+  },
+  "reverseFly": {
+    "status": "pending"
+  },
+  "facePull": {
+    "status": "pending"
+  },
+  "wristCurl": {
+    "status": "pending"
+  },
+  "cableFly": {
+    "status": "pending"
+  },
+  "reverseCurl": {
+    "status": "pending"
+  },
+  "kickback": {
+    "status": "pending"
+  },
+  "cablePress": {
+    "status": "pending"
+  },
+  "lowFly": {
+    "status": "pending"
+  },
+  "scaption": {
+    "status": "pending"
+  },
+  "yRaise": {
+    "status": "pending"
+  },
+  "underRow": {
+    "status": "pending"
+  },
+  "lowRow": {
+    "status": "pending"
+  },
+  "externalRotation": {
+    "status": "pending"
+  },
+  "internalRotation": {
+    "status": "pending"
+  },
+  "highRotation": {
+    "status": "pending"
+  },
+  "shrug": {
+    "status": "pending"
+  },
+  "highFly": {
+    "status": "pending"
+  },
+  "latPull": {
+    "status": "pending"
+  },
+  "squat": {
+    "status": "pending"
+  },
+  "dbSquat": {
+    "status": "pending"
+  },
+  "hipHinge": {
+    "status": "pending"
+  },
+  "rdl": {
+    "status": "pending"
+  },
+  "calfRaise": {
+    "status": "pending"
+  },
+  "dbCalfRaise": {
+    "status": "pending"
+  },
+  "bench": {
+    "status": "pending"
+  },
+  "pullup": {
+    "status": "pending"
+  },
+  "seatedPull": {
+    "status": "pending"
+  }
+}

@@ -1,8 +1,8 @@
 // Sagittal joint centres (m), measured from the standing atlas.
 import {Vector3,Quaternion,BufferAttribute} from 'three'
 const vec=(...p)=>new Vector3(...p), xAxis=vec(1,0,0)
-export const hinge=vec(0,.860,-.005), knee=vec(0,.445,-.018), ankle=vec(0,.073,-.042)
-export const forefoot=vec(0,.016,.065)
+import {hinge,knee,ankle,forefoot,proportions} from './anthropometry.js'
+export {hinge,knee,ankle,forefoot}
 const rad=Math.PI/180, last={}, legFrames=new WeakMap()
 
 // Independently rotate each segment, propagating displacement from the planted
@@ -27,10 +27,10 @@ export function legBody(lean,thigh,shin,foot=0){
 export function stance(q){
  const legs=legFrames.get(q)
  if(legs)return legs
- if(q.x===last.x&&q.w===last.w)return last.frame
+ if(q.x===last.x&&q.w===last.w&&last.revision===proportions.revision)return last.frame
  const lean=2*Math.atan2(q.x,q.w)
  const f=Math.min(1,Math.max(0,(lean/rad-5)/65))
- last.x=q.x;last.w=q.w
+ last.revision=proportions.revision;last.x=q.x;last.w=q.w
  return last.frame=frame(lean,-22*f*rad,5*f*rad)
 }
 // Returned offsets are shared. Treat them as read-only.
@@ -69,7 +69,8 @@ export function bindLower(scene,parts,reduced={}){
    const toeWeight=ankleWeight.slice(), belly=target?ankleWeight.slice():null
    let markerIndex=0,best=Infinity
    for(let i=0,j=0;i<attr.count;i++,j+=3){
-    const x=src[j],y=src[j+1],z=src[j+2]
+    const original=geom.userData.template||src
+    const x=original[j],y=original[j+1],z=original[j+2]
     ankleWeight[i]=key==='limbones'?Number(i>=2862):ramp((y-.03)/.125)
     kneeWeight[i]=key==='limbones'?0:key==='bone'?1:ramp((y-.375)/.14)
     hipWeight[i]=key==='bone'?Number(i>=femurCount):ramp((y-.645)/.307)

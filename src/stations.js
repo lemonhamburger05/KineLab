@@ -1,5 +1,5 @@
 import {Vector3,Group,Mesh,BoxGeometry,MeshStandardMaterial} from 'three'
-import {legBody,stance,spinBody} from './lower.js'
+import {legBody,stance,spinBody,knee,hinge} from './lower.js'
 const rad=Math.PI/180
 export function registerStations(add,recipes,notes){
  for(const [id,name,en,gear,kg,width,range,yaw] of [
@@ -35,6 +35,10 @@ export function lockRail(body,center){
  const state=stance(body)
  for(const key of ['shift','kneeShift','ankleShift'])state[key].add(offset)
 }
+function hingeHeight(flat){
+ const angle=(flat?-82:-84)*rad
+ return knee.y+(hinge.y-knee.y)*Math.cos(angle)-.013*Math.sin(angle)-(.445+.415*Math.cos(angle)-.013*Math.sin(angle))
+}
 export function stationProps(){
  const group=new Group(),seat=new Group(),bench=new Group()
  group.add(seat,bench)
@@ -44,6 +48,8 @@ export function stationProps(){
  }
  for(const obj of [seat,bench]){
   const flat=obj===bench
+  const delta=hingeHeight(flat)
+  obj.position.y=delta
   block(obj,.315,.072,flat?1.08:.37,0,flat?.36:.348,flat?-.79:-.37,0x282f37)
   for(const z of flat?[-1.12,-.42]:[-.45,-.27]){
    block(obj,.065,.325,.075,0,.165,z)

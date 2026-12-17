@@ -1,3 +1,4 @@
+import {remap,bodyY,proportions} from './anthropometry.js'
 import {stationProps} from './stations.js'
 import {RasterRenderer} from './raster.js'
 import * as T from 'three'
@@ -55,6 +56,12 @@ function geometry(key){
  }
  g.setAttribute('color',new T.BufferAttribute(color,3))
  g.setIndex(new T.BufferAttribute(f,1))
+ if(proportions.scale!==1||['upper','fore','trunk','thigh','shin'].some(k=>proportions[k]!==1)){
+  g.userData.template=v.slice()
+  const point=V()
+  for(let j=0;j<v.length;j+=3)remap(point.fromArray(v,j),key).toArray(v,j)
+  g.computeVertexNormals()
+ }
  return g
 }
 function baseMat(color,roughness=.63){
@@ -170,7 +177,7 @@ export function createScene(canvas,onChange){
   fitPoints=[]
   const span=connected&&gear!=='rope'?(gear==='cableBar'?.53:.66):0
   const pivot=resolve(ex,ex.range[0])
-  fitPoints.push(spinBody(V(0,1.71,0),pivot.body),hinge.clone().add(hipShift(pivot.body)))
+  fitPoints.push(spinBody(V(0,bodyY(1.71),0),pivot.body),hinge.clone().add(hipShift(pivot.body)))
   if(anchor){
    fitPoints.push(V(...anchor))
    if(ex.lean)for(const rise of [-.125,.125])fitPoints.push(V(...anchor).add(V(0,rise,.12)))
@@ -180,9 +187,9 @@ export function createScene(canvas,onChange){
    const handle=p.hand.clone()
    handle.x=span?-span:handle.x-.084
    fitPoints.push(handle,spinBody(p.elbow,p.body))
-   if(ex.station)fitPoints.push(spinBody(V(0,1.72,.03),p.body),spinBody(hinge,p.body),ex.hanging?V(0,hipShift(p.body).y,hipShift(p.body).z):V(0,0,.10))
+   if(ex.station)fitPoints.push(spinBody(V(0,bodyY(1.72),.03),p.body),spinBody(hinge,p.body),ex.hanging?V(0,hipShift(p.body).y,hipShift(p.body).z):V(0,0,.10))
    if(ex.leg){
-    fitPoints.push(spinBody(V(0,1.71,.02),p.body),p.hipPoint,p.kneePoint,p.anklePoint,
+    fitPoints.push(spinBody(V(0,bodyY(1.71),.02),p.body),p.hipPoint,p.kneePoint,p.anklePoint,
      V(-.11,0,.16),V(-.11,0,-.096))
    }
    // Include the radius of the weight plates, especially in side views.
@@ -193,11 +200,11 @@ export function createScene(canvas,onChange){
     for(const sign of [-1,1])fitPoints.push(distal.clone().add(V(0,sign*reach,0)),distal.clone().add(V(0,0,sign*reach)))
    }
   }
-  if(ex.lean)fitPoints.push(spinBody(V(-.26,1.36,-.08),pivot.body))
+  if(ex.lean)fitPoints.push(spinBody(V(-.26,bodyY(1.36),-.08),pivot.body))
   if(both)fitPoints.push(...fitPoints.map(v=>V(-v.x,v.y,v.z)))
   else if(ex.lean){
    const rest=spinBody(relax.center,pivot.body)
-   fitPoints.push(rest.setX(-rest.x),spinBody(V(.24,1.36,0),pivot.body))
+   fitPoints.push(rest.setX(-rest.x),spinBody(V(.24,bodyY(1.36),0),pivot.body))
   }
   if(!keep)changeView('free')
   else mark()
@@ -278,9 +285,9 @@ export function createScene(canvas,onChange){
   const simplified=!ex.lean&&!full&&!ex.both&&!ex.anchor&&ex.joint==='肘'&&!state.focus
   if(simplified){
    const stretch=smooth((92-state.angle)/81)
-   target.set(-.061,1.257-stretch*.171,.075)
+   target.set(-.061,bodyY(1.257)-stretch*.171*proportions.scale,.075)
    target.copy(spinBody(target,coords.body))
-   frame=Math.max((mobile?1.17:1.035)+stretch*.29,.88*H/W)
+   frame=Math.max((mobile?1.17:1.035)+stretch*.29+(proportions.scale-1)*.91,.88*H/W)
   }else if(state.focus&&!full&&ex.leg){
    const {hipPoint:h,kneePoint:k,anklePoint:a}=coords
    target.copy(k).lerp(ex.pattern==='calf'?a:h,ex.pattern==='hinge'?.65:.53).setX(0)
@@ -430,5 +437,11 @@ export function createScene(canvas,onChange){
  }
  function setKg(n){if(n!==kg){weights.setKg(n);kg=n;setupBar();dirty=true}}
 
- return {state,heat,choose,render,points,pose,zoom,move,pick,changeView,setFocus,appearance,setKg,drag,mark}
+ function dispose(){
+  const objects=new Set()
+  scene.traverse(o=>{if(o.geometry)objects.add(o.geometry);if(o.material)for(const m of [o.material].flat())objects.add(m)})
+  for(const o of [...objects,...Object.values(reduced),...Object.values(fullsize)])o?.dispose?.()
+  renderer.dispose?.()
+ }
+ return {dispose,state,heat,choose,render,points,pose,zoom,move,pick,changeView,setFocus,appearance,setKg,drag,mark}
 }

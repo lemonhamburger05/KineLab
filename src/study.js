@@ -66,7 +66,7 @@ export function experiment(a){
 export const evidence=`<h3>怎样读这些结果</h3>
 <p><b>模型计算</b>　外力矩由姿势、阻力方向和负荷推算。在其他条件相同的情况下，外力线离关节中心越远，外力矩越大。它不能分解出每块肌肉的张力。</p>
 <p><b>教学推断</b>　角色、收缩类型和长度趋势根据常见解剖功能简化。不同肌束、跨关节效应、肌腱弹性和共同收缩可能改变结果。亮度采用人为设定的权重，无个人标定，不宜跨肌肉或动作排名。</p>
-<p><b>无法判定</b>　网页未采集你的姿势、速度、疲劳或肌电。没有感到酸胀不等于动作无效，感受强也不能证明增肌效果更好。</p>
+<p><b>无法判定</b>　影像标点只用于估计肢段比例，网页不测量训练姿势、速度、疲劳或肌电。没有感到酸胀不等于动作无效，感受强也不能证明增肌效果更好。</p>
 <h3>可查阅的依据</h3>
 <p><a href="https://openstax.org/books/anatomy-and-physiology-2e/pages/11-5-muscles-of-the-pectoral-girdle-and-upper-limbs" target="_blank" rel="noreferrer">OpenStax《解剖与生理学》11.5 上肢</a> · <a href="https://openstax.org/books/anatomy-and-physiology-2e/pages/11-6-appendicular-muscles-of-the-pelvic-girdle-and-lower-limbs" target="_blank" rel="noreferrer">11.6 下肢</a>　核对主要附着区和功能。</p>
 <p><a href="https://www.frontiersin.org/journals/physiology/articles/10.3389/fphys.2017.00985/full" target="_blank" rel="noreferrer">Vigotsky 等，Interpreting Signal Amplitudes in Surface Electromyography Studies in Sport and Rehabilitation Sciences</a>　即便有表面肌电，也不能简单换算成肌力或长期增肌效果。</p>

@@ -4,7 +4,8 @@ import {Vector3,Quaternion} from 'three'
 import {cablePath,fitCable} from './cable.js'
 
 const V=(...xyz)=>new Vector3(...xyz)
-export const S=V(-.16687,1.38217,-.02608), E=V(-.240,1.099,-.003), W=V(-.269,.856,-.004)
+import {S,E,W,clavicle,proportions} from './anthropometry.js'
+export {S,E,W}
 export const clamp=(x,a,b)=>Math.min(b,Math.max(a,x))
 export const rad=Math.PI/180
 const x=V(1,0,0),y=V(0,1,0),z=V(0,0,1)
@@ -146,7 +147,7 @@ export function contraction(ex,i,phase){
 
 // Body-relative geometry in metres. The second arm is reflected after posing.
 const upArm=E.clone().sub(S),lowArm=W.clone().sub(E)
-const lu=upArm.length(),lf=lowArm.length()
+const baseUpper=upArm.length(),baseFore=lowArm.length()
 const restUpper=upArm.clone().normalize(),restFore=lowArm.clone().normalize()
 const orient=(a,b)=>new Quaternion().setFromUnitVectors(a,b)
 const frame=(pitch,yaw=0)=>rot(y,yaw*rad).multiply(rot(x,-pitch*rad))
@@ -166,6 +167,7 @@ export function resolve(ex,angle,planning=false){
   return pose
  }
  const {id,settings:c}=ex
+ const lu=baseUpper*proportions.upper,lf=baseFore*proportions.fore
  const leg=ex.leg?legPose(ex,angle):null
  const body=ex.station?stationBody(ex):leg?.body??rot(x,c.lean*rad)
  const pitch=c.shoulder, spacing=c.width/200
@@ -247,7 +249,7 @@ export function resolve(ex,angle,planning=false){
  const tracking=special?.tracking??(approach||row||id==='reverseFly'?6-15*t:id==='cableFly'?-6+16*t:0)
  const rotation=c.scap+tracking
  const scap=rot(y,rotation*rad).multiply(rot(z,-upRotation*rad))
- const clavOrigin=V(-.01715,1.40051,.03867)
+ const clavOrigin=clavicle()
  const collar=rot(y,rotation*.65*rad).multiply(rot(z,-(special?.clavicle??upRotation*.49)*rad))
  const root=S.clone().sub(clavOrigin).applyQuaternion(collar).add(clavOrigin)
  const upper=orient(restUpper,upperDir)

@@ -1,3 +1,4 @@
+import {clavicle} from './anthropometry.js'
 import {deepTargets} from './details.js'
 import * as T from 'three'
 import {S,E,W,rad,clamp,anatomy} from './motion'
@@ -21,7 +22,7 @@ function rigPart(key,obj){
  let weight=0
  const a=new Float32Array(v.count),b=a.slice(),c=a.slice(),w=a.slice(),k=a.slice(),origin=a.slice()
  for(let i=0;i<v.count;i++){
-  point.fromBufferAttribute(v,i)
+  point.fromArray(g.userData.template||src,i*3)
   const {x,y,z}=point
   if(upper){
    a[i]=smooth(arm?(1.161-y)/.087:tri?(1.124-y)/.052:(1.126-y)/.062)
@@ -80,10 +81,10 @@ function rigPart(key,obj){
       const puff=b[j]*shoulderFactor
       if(['press','yRaise','highRotation','latPull'].includes(ex.id)){
        // Carry the deltoid origin with the scapula as the humerus elevates.
-       const along=clamp((1.423-y)/.153,0,1)
+       const along=clamp((S.y+.041-y)/.153,0,1)
        const end=smooth(along)
        const skin=attach.copy(v0).sub(S).applyQuaternion(scap).add(p.root)
-       const start=avgD.set(-.227,1.269,-.026).sub(S)
+       const start=avgD.set(-.227,S.y-.113,-.026).sub(S)
        const diff=diffD.copy(start).applyQuaternion(p.upper).sub(start.applyQuaternion(scap))
        skin.addScaledVector(diff,end*(.75+.25*end))
        const lift=smooth((elevation-40)/88)
@@ -131,7 +132,7 @@ export function bindRig(parts){
  }
  return (p,ex)=>{
   const {scap,collar}=p
-  const clavOrigin=v3(-.01715,1.40051,.03867)
+  const clavOrigin=clavicle()
   bone(parts.clavbone,clavOrigin,clavOrigin,collar)
   bone(parts.scapbone,S,p.root,scap)
   bone(parts.upperbone,S,p.root,p.upper)

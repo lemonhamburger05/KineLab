@@ -1,5 +1,6 @@
 // Bilateral leg exercises. Angles displayed in degrees are changes from the
 // standing atlas. The common 0–100 timeline is preserved across depth changes.
+import {proportions} from './anthropometry.js'
 import {Vector3} from 'three'
 import {lowerKeys,legBody,stance,hinge,knee,ankle,forefoot} from './lower.js'
 const vec=(...p)=>new Vector3(...p),rad=Math.PI/180
@@ -86,14 +87,14 @@ export function configureLeg(a,settings={}){
 function balancedShin(ex,progress,lean,bend){
  const squat=ex.pattern==='squat', db=ex.gear==='dumbbell'
  const load=db?2*ex.kg/ex.settings.mass:0
- const upper=.68*.30*Math.sin(lean)
- const armOffset=db?load*(.522*Math.sin(lean)+.021*(1-Math.cos(lean))):squat?.029*progress:0
+ const upper=.68*.30*proportions.trunk*Math.sin(lean)
+ const armOffset=db?load*(.522*proportions.trunk*Math.sin(lean)+.021*(1-Math.cos(lean))):squat?.029*progress:0
  const target=(squat?.015:.021)*progress
  const displacement=(a,b,angle)=>(b.y-a.y)*Math.sin(angle)+(b.z-a.z)*(Math.cos(angle)-1)
  let s=squat?bend*.36:0
  for(let n=0;n<5;n++){
   const d=(.936+load)*displacement(ankle,knee,s)+(.794+load)*displacement(knee,hinge,s-bend)+upper+armOffset-target
-  const derivative=(.936+load)*(.372*Math.cos(s)-.024*Math.sin(s))+(.794+load)*(.415*Math.cos(s-bend)-.013*Math.sin(s-bend))
+  const derivative=(.936+load)*((knee.y-ankle.y)*Math.cos(s)-.024*Math.sin(s))+(.794+load)*((hinge.y-knee.y)*Math.cos(s-bend)-.013*Math.sin(s-bend))
   s=clamp(s-d/Math.max(.18,derivative),rad*(squat?-4:-13),rad*(squat?40:8))
  }
  return s
@@ -111,7 +112,7 @@ export function legPose(ex,angle){
   for(let n=0;n<4;n++){
    const a=depth*rad+shin
    const delta=fy*Math.sin(a)+fz*(1-Math.cos(a))
-   shin=clamp((.074*progress-delta-.204*Math.sin(tilt))/.68,-.04,.10)
+   shin=clamp((.074*progress-delta-.204*proportions.trunk*Math.sin(tilt))/.68,-.04,.10)
   }
   foot=depth*rad+shin
  }else shin=balancedShin(ex,progress,tilt,bend)
@@ -132,7 +133,7 @@ export function legLoad(ex,p,hand=p.hand,kg=ex.kg){
  const mass=ex.settings.mass,load=ex.gear==='dumbbell'?Math.max(0,kg):0
  const {hipPoint:h,kneePoint:k,anklePoint:a}=p
  const tilt=p.lean*rad
- const upper=h.clone().add(vec(0,.30*Math.cos(tilt),.30*Math.sin(tilt)))
+ const upper=h.clone().add(vec(0,.30*proportions.trunk*Math.cos(tilt),.30*proportions.trunk*Math.sin(tilt)))
  const thigh=h.clone().lerp(k,.43)
  const grip=hand||h.clone().add(vec(0,.522*Math.cos(tilt)-.61,.522*Math.sin(tilt)))
  const combine=(u,v,m,n)=>u.clone().lerp(v,n/(m+n))
