@@ -1,3 +1,4 @@
+import {stationProps} from './stations.js'
 import {RasterRenderer} from './raster.js'
 import * as T from 'three'
 import {createWeight} from './weight'
@@ -131,6 +132,7 @@ export function createScene(canvas,onChange){
  dir([1.7,.75,1.25],0xe4efff,1.5)
  dir([.38,.72,-2.45],0xc0dbff,2.6)
  dir([-2,-.3,-.3],0xb1c8ea,.30)
+ const fixtures=stationProps();scene.add(fixtures.group)
  const bar=createBar()
  const leftRig=new T.Group(),idleSide=new T.Group(),leftCable=new T.Group()
  group.add(leftRig,idleSide)
@@ -158,7 +160,7 @@ export function createScene(canvas,onChange){
  let W=0,H=0,dirty=true,distance,frame,kg=0,coords,marks,exercise=actions.curl,fitPoints=[]
  const mark=()=>{dirty=true;onChange()}
  function choose(ex,keep=false){
-  exercise=ex;coords=null
+  exercise=ex;coords=null;fixtures.set(ex)
   const {both,connected,gear,anchor}=ex
   leftRig.visible=both;idleSide.visible=!both
   leftCable.visible=both&&gear==='handle'
@@ -178,6 +180,7 @@ export function createScene(canvas,onChange){
    const handle=p.hand.clone()
    handle.x=span?-span:handle.x-.084
    fitPoints.push(handle,spinBody(p.elbow,p.body))
+   if(ex.station)fitPoints.push(spinBody(V(0,1.72,.03),p.body),spinBody(hinge,p.body),ex.hanging?V(0,hipShift(p.body).y,hipShift(p.body).z):V(0,0,.10))
    if(ex.leg){
     fitPoints.push(spinBody(V(0,1.71,.02),p.body),p.hipPoint,p.kneePoint,p.anklePoint,
      V(-.11,0,.16),V(-.11,0,-.096))
@@ -374,7 +377,7 @@ export function createScene(canvas,onChange){
   return {hip,anchors,hand,origin,joint:project(p.joint),direction,lower,axis,W,H,side:Math.sin(state.yaw*rad),front:Math.cos(state.yaw*rad)}
  }
  function changeView(view){
-  Object.assign(state,{view,yaw:({free:exercise.both&&exercise.yaw===-60?-31:exercise.yaw,front:0,side:-90,back:-180,body:-37})[view],pitch:view==='free'?(exercise.leg?5:exercise.lateral||exercise.lean?17:exercise.both?7:2):0,zoom:1,x:0,y:0,focus:false})
+  Object.assign(state,{view,yaw:({free:exercise.both&&exercise.yaw===-60?-31:exercise.yaw,front:0,side:-90,back:-180,body:-37})[view],pitch:view==='free'?(exercise.bench?29:exercise.leg?5:exercise.lateral||exercise.lean?17:exercise.both?7:2):0,zoom:1,x:0,y:0,focus:false})
   mark()
  }
  function setFocus(){

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#101114">
 <title>KineLab 运动解剖实验室 · 3D 动作与发力观察</title>
-<meta name="description" content="旋转三维人体，拖动器械或时间轴，对比 36 个动作中握法、肩胛、躯干和器械设置对肌肉与力矩的影响。">
+<meta name="description" content="旋转三维人体，拖动器械或时间轴，对比 39 个动作中握法、肩胛、躯干和器械设置对肌肉与力矩的影响。">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect width='36' height='36' rx='8' fill='%2314161a'/%3E%3Cpath fill='%23ff6837' d='M3 27L11 8H17L9 27ZM13 20L24 8H32L20 20L26 27H18Z'/%3E%3C/svg%3E">
 <style>/*STYLE*/</style>
 </head>
@@ -26,6 +26,8 @@
   <div id="stage">
     <div id="grid"></div>
     <canvas id="canvas" tabindex="0" aria-label="可交互的人体模型，拖动旋转，滚轮缩放，拖动器械调节姿势"></canvas>
+    <canvas id="otherCanvas" hidden aria-label="同步参考模型"></canvas>
+    <div id="pairLabels" hidden><span id="leftPose"></span><span id="rightPose"></span></div>
     <div id="fade"></div>
     <div id="loading"><div class="loader"></div><span>正在构建三维模型…</span></div>
     <div class="stage-title">
@@ -42,7 +44,7 @@
       <button id="option" class="smallPanel" title="显示设置" aria-label="显示设置" aria-expanded="false"><i data-i="SlidersHorizontal"></i></button>
       <div id="options" class="popup" hidden>
         <h4>显示设置</h4>
-        <label>动态高亮<input type="checkbox" id="heatOpt" class="switch" checked></label>
+        <label>亮度估计<input type="checkbox" id="heatOpt" class="switch" checked></label>
         <label>肌肉标注<input type="checkbox" id="labelOpt" class="switch" checked></label>
         <label>阻力方向<input type="checkbox" id="forceOpt" class="switch" checked></label>
         <label>关节角度<input type="checkbox" id="angleOpt" class="switch"></label>
@@ -81,7 +83,7 @@
           <button data-v="body">全身</button>
         </div>
       </div>
-      <div class="hint"><i data-i="Mouse"></i>拖动旋转<span>·</span>滚轮缩放<span>·</span>拖动器械调节姿势</div>
+      <div id="studyTools"><button id="study"><i data-i="FoldHorizontal"></i>分段对比</button><button id="different">感受不同？</button></div><div class="hint"><i data-i="Mouse"></i>拖动旋转<span>·</span>滚轮缩放<span>·</span>拖动器械调节姿势</div>
       <button id="enterTune" class="smallPanel"><i data-i="SlidersHorizontal"></i><span>动作调节</span></button>
     </div>
   </div>
@@ -110,11 +112,41 @@
   </section>
 </section>
 <aside>
+  <section class="card" id="lab" hidden>
+    <div class="section-title"><i data-i="Activity"></i><h2>动作实验室</h2><button id="leaveLab">返回观察 <i data-i="X"></i></button></div>
+    <div class="labTabs"><button id="segmentTab">分段分析</button><button id="checkTab">感受不同</button></div>
+    <div id="segmentBody">
+     <div class="labHead"><b id="phaseLabel"></b><button id="studyMath">计算说明</button></div>
+     <div id="sampling"></div>
+     <p id="phaseReading"></p>
+     <div class="labHead"><b>肌肉走向</b><select id="labMuscle" aria-label="选择观察肌肉"></select></div>
+     <div id="pathCard">
+      <div class="regions"><b>起</b><span id="fromRegion"></span></div>
+      <svg viewBox="0 0 280 42" role="img" aria-label="起点至止点的简化走向，非真实比例">
+       <g id="strand"><path d="M8 21 C48 21 75 3 140 3 S232 21 272 21 C232 21 205 39 140 39 S48 21 8 21Z" fill="currentColor" opacity=".23"/>
+       <path d="M8 21 Q140 -7 272 21 Q140 49 8 21 M8 21H272" fill="none" stroke="currentColor" stroke-width="1.4"/>
+       <circle cx="8" cy="21" r="4" fill="currentColor"/><path d="M265 16L274 21 265 26Z" fill="currentColor"/></g>
+      </svg>
+      <div class="regions"><b>止</b><span id="toRegion"></span></div>
+      <p id="fiber"></p><strong id="lengthCue"></strong><p id="roleCue"></p>
+     </div>
+     <p>走向图只示意两端关系。长度趋势与发力分开判断，未测量肌纤维或肌电。</p>
+    </div>
+    <div id="checkBody" hidden>
+     <p class="intro">感受有差异，先别认定动作错了。网页没有看到你的实际姿势。</p>
+     <div id="issues"><button data-issue="weak">目标肌没感觉</button><button data-issue="other">别处先累</button><button data-issue="stage">吃力阶段不同</button><button data-issue="pain">疼痛或麻木</button></div>
+     <div id="checkText"></div><button id="demonstrate" hidden></button><p id="demoNote" hidden></p>
+     <div id="outcomes"><b>轻负荷复试后</b><div><button data-result="better">更可控</button><button data-result="same">仍不同</button><button data-result="worse">出现不适</button></div><p id="feedback" aria-live="polite"></p></div>
+    </div>
+    <div id="tryBlock"><div class="labHead"><b>同进度 · 双模型</b><button id="split">并排查看</button></div>
+     <p id="watch"></p><button id="tryChange"></button><button id="tuneLab">自己调节参数</button></div>
+    <button id="sources">依据、假设与局限 <i data-i="BookOpen"></i></button>
+  </section>
   <section class="card muscles">
     <div class="section-title muscleHeading"><i data-i="ScanLine"></i><h2>肌肉观察</h2><button id="toTune">动作调节<i data-i="SlidersHorizontal"></i></button></div>
     <div class="selectbar"><span id="selectionCount" aria-live="polite"></span><button id="openAtlas">细分肌群</button><label class="isolate">仅看所选<input type="checkbox" id="isolate" class="switch"></label></div>
     <div id="list"></div>
-    <div id="description"><div class="descHead"><div id="contraction"></div><button id="intensityHelp" title="了解发力示意">发力示意<i data-i="Info"></i></button></div><p id="note"></p></div>
+    <div id="description"><div class="descHead"><div id="contraction"></div><button id="intensityHelp" title="了解发力示意">亮度为估计<i data-i="Info"></i></button></div><p id="note"></p></div>
   </section>
   <section class="card" id="atlas" hidden>
    <div class="section-title"><i data-i="ScanLine"></i><h2>细分肌群</h2><button id="closeAtlas">返回概览<i data-i="X"></i></button></div>
@@ -142,7 +174,7 @@
   </section>
   <section class="card adjust" id="adjust" hidden>
     <div class="section-title"><i data-i="SlidersHorizontal"></i><h2>动作调节</h2><button id="backMuscles"><i data-i="ScanLine"></i>肌肉观察</button></div>
-    <div class="subnav" aria-label="调节类别">
+    <button id="splitTune">并排对比参考姿势</button><div class="subnav" aria-label="调节类别">
       <button data-panel="gear">器械与握距</button><button data-panel="wrist">手腕与前臂</button><button data-panel="torso">肩与躯干</button>
     </div>
     <div id="parameterFields"></div>
@@ -152,7 +184,7 @@
      <div class="compSwitch"><button id="refPose"><span>参考姿势</span><strong id="baseline"></strong></button><button id="myPose"><span>我的设置</span><strong id="myValue"></strong></button></div>
      <div class="compareMeta"><span id="comparisonTitle"></span><button id="explainMoment"><i data-i="Info"></i>计算说明</button></div>
      <div id="comparisonLevels"></div>
-     <div class="compareKey">发力示意　<span>浅线为参考，亮条为我的设置</span></div>
+     <div class="compareKey">参与估计　<span>浅线为参考，亮条为我的设置</span></div>
     </div>
   </section>
 </aside>

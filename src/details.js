@@ -39,13 +39,13 @@ include('lateral scaption yRaise press', {
 include('front', {
   coraco:'协同', supra:'稳定', cuff:'稳定', subscap:'稳定'
 })
-include('pulldown latPull row underRow lowRow highRow', {
+include('pullup seatedPull pulldown latPull row underRow lowRow highRow', {
   teresMajor:'协同', teresMinor:'稳定', cuff:'稳定', subscap:'稳定'
 })
 include('facePull reverseFly', {
   cuff:'稳定', teresMinor:'稳定', supra:'稳定', subscap:'稳定'
 })
-include('cableFly lowFly highFly cablePress', {
+include('bench cableFly lowFly highFly cablePress', {
   coraco:'协同', subscap:'稳定', cuff:'稳定', teresMinor:'稳定'
 })
 include('externalRotation highRotation', {
@@ -158,14 +158,14 @@ export function deepDemand(ex, key, pose, kg, phase) {
   const id = ex.id, role = guide[id]?.[key]
   if (!role) return .04
   const load = Math.max(0, Number.isFinite(kg) ? kg : (ex.kg || 0)) * (ex.split ?? 1)
-  const factor = pose.assisted && phase !== 1 ? .22 : ([1,.95,.81][phase] ?? 1)
+  const factor = pose.assisted ? .22 : 1
   const demand = (lever, reference, weight = 6) =>
     Math.min(1.25, Math.sqrt(magnitude(lever) / reference) * (.5 + .5 * Math.sqrt(load / weight)))
   const total = demand(pose.shoulderArm,.57)
   const elevation = Math.sin(Math.min(180, magnitude(pose.elevation)) * Math.PI / 180)
   if (role === '稳定') {
     const support = .08 + .09 * Math.min(1,Math.sqrt(load / 6)) + .19 * total + .10 * elevation
-    return clamp(support * (phase === 2 ? .94 : 1))
+    return clamp(support)
   }
   if (role === '拮抗') return clamp(.05 + .09 * total)
   let cue

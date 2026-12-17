@@ -1,3 +1,4 @@
+import {registerStations,stationBody,stationPose,lockRail} from './stations.js'
 import {registerUpper,upperPose,upperDemand} from './upper.js'
 import {Vector3,Quaternion} from 'three'
 import {cablePath,fitCable} from './cable.js'
@@ -35,8 +36,8 @@ import {guard} from './clearance.js'
 import {barForce} from './bar.js'
 import {registerExtra,extraPose,extraDemand} from './extra.js'
 import {lessons} from './coach.js'
-export const gearName={bodyweight:"徒手",dumbbell:'哑铃',barbell:'直杆杠铃',ez:'曲杆杠铃',handle:'独立把手',cableBar:'绳索直杆',rope:'双头绳'}
-const shared=['barbell','ez','cableBar','rope']
+export const gearName={rail:'单杠',bodyweight:"徒手",dumbbell:'哑铃',barbell:'直杆杠铃',ez:'曲杆杠铃',handle:'独立把手',cableBar:'绳索直杆',rope:'双头绳'}
+const shared=['rail','barbell','ez','cableBar','rope']
 export const isCable=g=>['cableBar','handle','rope'].includes(g)
 const libre=['dumbbell','handle'], bars=['barbell','ez','dumbbell','cableBar','handle','rope'], cables=['handle','cableBar','rope']
 const recipe={
@@ -65,6 +66,7 @@ exercise('cableFly','龙门架夹胸','Cable Chest Fly','肩','水平内收',[10
 registerExtra(exercise,recipe,lessons)
 registerUpper(exercise,recipe,lessons)
 registerLegs(exercise,recipe,lessons)
+registerStations(exercise,recipe,lessons)
 export const phaseAt=t=>t<2.4?0:t<3.2?1:2
 const ease=t=>(1-Math.cos(Math.PI*clamp(t,0,1)))/2
 export function angleAt(ex,t){
@@ -107,7 +109,7 @@ export function configure(id,settings={}){
  const def={width,twist,lean:a.lean||0,height:a.anchor?Math.round(a.anchor[1]*100):24}
  for(const k of Object.keys(b))conf[k]=numberIn(settings[k],b[k],def[k]??0)
  if(connected){
-  const pronate=['reverseCurl','row','pushdown','pulldown','front'].includes(id)
+  const pronate=a.station||['reverseCurl','row','pushdown','pulldown','front'].includes(id)
   conf.twist=gear==='rope'?90:gear==='ez'?(pronate?158:22):(pronate?180:0)
   conf.deviation=0
  }
@@ -122,7 +124,7 @@ export function configure(id,settings={}){
  }
  const title=gear===defaultGear?a.name:gearName[gear]+({curl:'弯举',barCurl:'弯举',ezCurl:'弯举',hammer:'锤式弯举',cable:'弯举',row:'划船',front:'前平举',lateral:'侧平举',press:'推举',wristCurl:'腕弯举'}[id]||a.name.replace('绳索',''))
  const split=connected?.5:1
- const ex={...a,title,gears,both,settings:conf,anchor,connected,gear,split,equipment:cable?'绳索':connected?'杠铃':'哑铃',limits:b}
+ const ex={...a,title,gears,both,settings:conf,anchor,connected,gear,split,equipment:a.hanging?'单杠':cable?'绳索':connected?'杠铃':'哑铃',limits:b}
  if(gear==='handle'){
   const frames=Array.from({length:17},(_,i)=>resolve(ex,ex.range[0]+(ex.range[1]-ex.range[0])*i/16,true))
   Object.assign(ex,fitCable(ex,frames))
@@ -155,10 +157,17 @@ function spread(dir,dx){
 }
 const centerOffset=V(0,-.077,.012)
 export function resolve(ex,angle,planning=false){
- const {id,settings:c}=ex
  const t=clamp((angle-ex.range[0])/(ex.range[1]-ex.range[0]),0,1)
+ if(ex.demo){
+  const [k,delta]=ex.demo
+  const settings={...ex.settings,[k]:clamp(ex.settings[k]+delta*t,...ex.limits[k])}
+  const pose=resolve({...ex,settings,demo:null},angle,planning)
+  pose.demoSettings=settings
+  return pose
+ }
+ const {id,settings:c}=ex
  const leg=ex.leg?legPose(ex,angle):null
- const body=leg?.body??rot(x,c.lean*rad)
+ const body=ex.station?stationBody(ex):leg?.body??rot(x,c.lean*rad)
  const pitch=c.shoulder, spacing=c.width/200
  const approach=['facePull','highRow'].includes(id)
  const fly=id==='reverseFly'||id==='cableFly'
@@ -170,7 +179,7 @@ export function resolve(ex,angle,planning=false){
  let upperDir,foreDir,foreFrame,forcedX=useWidth?-spacing:null
  let alpha=pitch+4.65, beta=angle+pitch, opening
  let flexion=angle,flyCorrection=0
- const special=upperPose(ex,angle,t,{vector,frame,spread,lu})??extraPose(ex,angle,t,{vector,frame,spread,lu})
+ const special=ex.station?stationPose(ex,t,angle,{vector,frame,spread,lu}):upperPose(ex,angle,t,{vector,frame,spread,lu})??extraPose(ex,angle,t,{vector,frame,spread,lu})
  if(leg){
   const reach=ex.pattern==='squat'&&ex.gear==='bodyweight'
   const tilt=leg.lean+(reach?24+58*t:0)
@@ -270,6 +279,7 @@ export function resolve(ex,angle,planning=false){
  const shoulderPitch=Math.atan2(actualUpper.z,-actualUpper.y)/rad
  if(!elbowCurl||special)flexion=Math.acos(clamp(upperDir.dot(foreDir),-1,1))/rad
  const localJoint=ex.joint==='肩'?root:ex.joint==='腕'?wrist:elbow
+ if(ex.hanging)lockRail(body,center)
  const world=v=>spinBody(v,body)
  const hand=world(center),worldGrip=body.clone().multiply(grip)
  if(planning)return {hand,axis:x.clone().applyQuaternion(worldGrip),wrist:world(wrist),elbow:world(elbow),root:world(root)}
@@ -278,7 +288,7 @@ export function resolve(ex,angle,planning=false){
  if(ex.anchor){
   const a=V(...ex.anchor)
   source=ex.connected?barForce(hand,ex.gear,a):cablePath(hand,x.clone().applyQuaternion(worldGrip),a,world(wrist),world(elbow),ex)
- }else source={forcePoint:hand,force:V(0,-1,0)}
+ }else source={forcePoint:hand,force:V(0,ex.hanging?1:-1,0)}
  const {forcePoint,force}=source
  // Symmetric bar loading is split into two equivalent parallel forces at the grips.
  const contact=ex.connected?hand:forcePoint
@@ -296,17 +306,18 @@ export const moment=(ex,angle,kg)=>ex.leg?legMoment(ex,resolve(ex,angle),kg):kg*
 
 // Relative teaching cues, never a prediction of a person's motor-unit recruitment.
 export function assistedAt(ex,angle){
- if(ex.leg)return false
+ if(ex.leg||ex.hanging)return false
  const d=(ex.range[1]-ex.range[0])*.0005
  const p=resolve(ex,angle-d), q=resolve(ex,angle+d)
  const travel=q.forcePoint.sub(p.forcePoint)
  return travel.dot(p.force)>travel.length()*.025
 }
 export function demand(ex,pose,kg,phase){
+ if(pose.demoSettings)ex={...ex,settings:pose.demoSettings}
  if(ex.leg)return legDemand(ex,pose,kg,phase)
  const c=ex.settings
  const load=kg*ex.split,ratio=load/(ex.joint==='腕'?2:6)
- const phaseFactor=pose.assisted&&phase!==1?.22:[1,.95,.81][phase]
+ const phaseFactor=pose.assisted?.22:1
  const base=(m,length)=>clamp(Math.sqrt(m/length)*(.50+.50*Math.sqrt(ratio))*phaseFactor,0,1.22)
  const arm=base(pose.elbowArm,.315),shoulder=base(pose.shoulderArm,.57)
  const primary=ex.joint==='肘'?arm:ex.joint==='肩'?shoulder:base(pose.wristArm,.076)
@@ -330,7 +341,7 @@ export function demand(ex,pose,kg,phase){
   }else if(key==='bic')val=(elbow?primary:.4*arm+.28*primary)*(1-.50*roll-.095*fwd)
   else if(key==='brad')val=arm*(.52+.43*neutral+.17*roll)
   else if(key==='brach')val=arm*(.83+.10*roll)
-  else if(key==='tri'&&ex.id==='press')val=.8*arm+.2*primary
+  else if(key==='tri'&&(ex.id==='press'||ex.bench))val=.8*arm+.2*primary
   else if(key==='trap')val=(.20+.56*shoulder+.12*pose.upRotation/32)*(1-.18*internal)
   else if(key==='deltBack')val=primary*((i===0?1:.73)+wide*.12-internal*.10-fwd*.12)
   else if(key==='deltFront')val=primary*((i===0?1:.62)+fwd*.18+.09*internal)

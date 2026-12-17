@@ -2,9 +2,12 @@
 
 [打开三维实验室](https://lemonhamburger05.github.io/KineLab/) · [离线部署包](https://lemonhamburger05.github.io/KineLab/KineLab-Deploy.zip)
 
-通过旋转视角、逐帧回放、同时高亮多块肌肉，观察 36 个动作的姿势与相对发力。无需登录，模型、程序和字体都内嵌在网页里。
+通过旋转视角、逐帧回放、同时高亮多块肌肉，观察 39 个动作的姿势与相对发力。无需登录，模型、程序和字体都内嵌在网页里。
 
 ## 试一试
+
+- [哑铃弯举](https://lemonhamburger05.github.io/KineLab/#exercise=curl) 点「分段对比」，比较去程、回程相同位置的肘外力矩。点「感受不同？」可以并排观察上臂前移的示例。
+- 新增杠铃卧推、坐姿高位下拉、引体向上。肌肉亮度为教学估计，起止点与走向只作示意。可查看 [模型假设与复核清单](src/README.md)。
 
 - [绳索肩外旋](https://lemonhamburger05.github.io/KineLab/#exercise=externalRotation) 对照冈下肌和小圆肌。进入「细分肌群」，勾选其他结构或单独聚焦。
 - [徒手深蹲](https://lemonhamburger05.github.io/KineLab/#exercise=squat) 暂停在底部，改变屈膝和躯干前倾角度，比较股外侧肌和臀大肌。

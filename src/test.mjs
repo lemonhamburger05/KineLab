@@ -24,13 +24,14 @@ for(const ex of Object.values(actions)){
    near(angleAt(ex,timeAt(ex,angle,phaseAt(t)===2)),angle)
    continue
   }
-  assert.ok(torque>0&&torque<100,name)
+  assert.ok(torque>0&&torque<(ex.hanging?180:100),name)
   near(torque*2,moment(ex,angle,ex.kg*2))
   near(p.force.length(),1)
   near(p.grip.length(),1)
   near(angleAt(ex,timeAt(ex,angle,phaseAt(t)===2)),angle)
-  if(!ex.anchor)near(p.force.y,-1)
-  if(phaseAt(t)===0){
+  if(!ex.anchor)near(p.force.y,ex.hanging?1:-1)
+  if(ex.hanging){near(p.hand.y,2.17);near(p.hand.z,.20)}
+  if(!ex.hanging&&phaseAt(t)===0){
    const delta=resolve(ex,angleAt(ex,t+.001)).forcePoint.sub(p.forcePoint)
    assert.ok(delta.dot(p.force)<0,name+' must work against the load')
   }
@@ -76,7 +77,7 @@ console.log(count,'gear/pose combinations passed')
 // The narrow-grip high-hinge case used to take the bar through the hips.
 import {hinge,hipShift,stance,spinBody,E,S,W,knee} from './motion.js'
 import {ankle} from './lower.js'
-assert.equal(Object.keys(actions).length,36)
+assert.equal(Object.keys(actions).length,39)
 for(const id of ['row','underRow','reverseFly','yRaise','kickback']){
  const ex=actions[id],a=angleAt(ex,1.66)
  const poses=ex.limits.lean.map(lean=>configure(id,{lean}))
@@ -134,3 +135,44 @@ assert.ok(!configure('externalRotation',{side:2}).both)
 assert.ok(at(actions.externalRotation).teresMinor>at(actions.externalRotation).subscap)
 assert.ok(at(actions.internalRotation).subscap>at(actions.internalRotation).teresMinor)
 console.log('Leg geometry, shoulder details and thumbnails passed')
+
+import {attachments,lengthCue,experiment,deviationExample} from './study.js'
+import {Vector3} from 'three'
+for(const name of Object.keys(anatomy))assert.equal(attachments[name].length,3)
+for(const a of Object.values(actions)){
+ const e=experiment(a)
+ assert.ok(a.limits[e.key]&&Number.isFinite(e.value),a.id+' experiment')
+ for(const k of a.keys)for(const phase of [0,1,2])assert.ok(lengthCue(a,k,phase))
+ for(const pct of [.25,.5,.75]){
+  const angle=a.range[0]+pct*(a.range[1]-a.range[0])
+  const p=resolve(a,angle)
+  const levels=demand(a,p,a.kg,0)
+  // Same posture and load must not acquire a fictitious eccentric penalty.
+  assert.deepEqual(levels,demand(a,p,a.kg,2),a.id)
+  if(!a.leg){
+   const sep=(a.connected?p.hand:p.forcePoint).clone().sub(p.joint)
+   const height=sep.dot(p.force)
+   near(p.arm,Math.sqrt(Math.max(0,sep.lengthSq()-height*height)))
+  }
+ }
+ const demo=deviationExample(a)
+ if(demo){
+  const altered={...a,demo}
+  const start=resolve(altered,a.range[0]),finish=resolve(altered,a.range[1])
+  near(start.hand.distanceTo(resolve(a,a.range[0]).hand),0)
+  assert.notEqual(start.demoSettings[demo[0]],finish.demoSettings[demo[0]])
+ }
+ if(a.station)for(const width of a.limits.width){
+  const f=configure(a.id,{width})
+  for(let j=0;j<=60;j++){
+   const p=resolve(f,angleAt(f,j/25))
+   near(p.hand.x,-width/200)
+   if(a.hanging){near(p.hand.y,2.17);near(p.hand.z,.20)}
+   if(!a.bench){
+    const head=spinBody(new Vector3(0,1.58,.04),p.body)
+    assert.ok(Math.hypot(head.y-p.hand.y,head.z-p.hand.z)>.12,'head clearance')
+   }
+  }
+ }
+}
+console.log('Teaching cues, phase symmetry, moment arms, fixed grips and comparison presets passed')

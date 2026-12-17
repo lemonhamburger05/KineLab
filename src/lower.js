@@ -108,7 +108,7 @@ export function bindLower(scene,parts,reduced={}){
  let previous
  return q=>{
   const p=stance(q)
-  if(!previous||p.lean!==previous.lean||p.shin!==previous.shin||p.thigh!==previous.thigh||p.foot!==previous.foot||p.leg!==previous.leg){
+  if(!previous||p.shift.y!==previous.shift.y||p.shift.z!==previous.shift.z||p.lean!==previous.lean||p.shin!==previous.shin||p.thigh!==previous.thigh||p.foot!==previous.foot||p.leg!==previous.leg){
    previous=p
    for(const job of jobs)job(p)
   }

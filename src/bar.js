@@ -237,6 +237,7 @@ export function createBar(){
       handle.clear()
       if(flexible)handle.add(rope)
       else if(pulled){cross.add(straight);handle.add(cross)}
+      else if(type==='rail')handle.add(straight)
       else handle.add(straight,free)
       previous=type
     }

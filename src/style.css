@@ -606,3 +606,64 @@ main{grid-template-columns:minmax(0,1fr) clamp(336px,27.2vw,416px)}
 #atlasTune{background:#2b2e34;color:#f5f6f8;border-radius:9px;min-height:36px}
 @media(max-width:850px){#atlasList{max-height:44vh}#atlas{padding:16px;gap:10px}#findExercise{font-size:16px}#findExercise::placeholder{font-size:13px}}
 @media(max-width:380px),(min-width:851px) and (max-width:1100px){.selectbar{gap:7px}#openAtlas{padding:4px;font-size:12px}}
+
+/* Experiment workspace */
+.hint{display:none}
+#studyTools,.labTabs,#issues,#outcomes>div,#sampling,.labHead,.regions,#pairLabels{display:flex;align-items:center;gap:6px}
+#studyTools{pointer-events:auto;background:#1c2025ed;padding:4px;border:1px solid #373c43;border-radius:11px}
+#studyTools button{height:30px;font-size:13px;padding:0 9px;color:#d1d7df}
+#studyTools #study{border-right:1px solid #3b4049;color:#ff996e}
+#studyTools #study svg,#leaveLab svg,#sources svg{width:16px;height:16px}
+#lab{flex:1;grid-column:1/-1;gap:13px;min-height:0;overflow:auto;scrollbar-width:thin;scrollbar-color:#464b55 transparent}
+#lab>*{flex-shrink:0}
+#lab button,#splitTune{font-size:13px}
+#leaveLab{margin-left:auto;color:#ff966d}
+#lab p{font-size:13px;line-height:1.6;color:#c1c7cf;margin:7px 0}
+#lab b,#lab strong,#lab h4{font-size:14px;font-weight:560}
+.labTabs{background:#101215;border-radius:10px;padding:4px}
+.labTabs button,#sampling button,#issues button,#outcomes button,#tryBlock>button,#splitTune{border:1px solid #353a42;background:#23262c;color:#d9dce2;border-radius:8px;flex:1;padding:9px 0;transition:background .18s}
+.labTabs button{border-color:transparent;background:transparent}
+#lab button:hover,#studyTools button:hover,#splitTune:hover{color:white;background:#343941}
+#lab [aria-pressed=true],#splitTune[aria-pressed=true]{background:#ff7c4214;color:#ff9b70;border-color:#bc6641}
+.labHead{justify-content:space-between;min-height:28px}
+.labHead button,#sources{color:#86dbcf}
+#sampling{gap:4px;margin-top:7px}
+#lab #sampling button{flex-direction:column;font-size:12px;padding:8px 0;gap:5px}
+#sampling b{font-variant-numeric:tabular-nums}
+.labHead select{background:#111417;color:#eceef1;padding:7px 10px;border:1px solid #464b53;border-radius:7px;max-width:62%;font-size:13px}
+#phaseReading{padding-bottom:9px;border-bottom:1px solid #353941}
+#pathCard,#outcomes{background:#13161a;border-radius:10px;padding:12px;margin-top:9px}
+#pathCard svg{height:36px;width:100%;color:var(--tone)}
+#pathCard .regions b{font-size:11px;padding:3px 5px;background:#31363c;color:#e9ecf0;border-radius:4px}
+.regions{font-size:13px;line-height:1.4}
+#lab #lengthCue{font-size:13px;color:var(--tone)}
+#lab #roleCue{margin-bottom:0}
+#lab #fiber{color:#afb5be}
+#tryBlock{border-top:1px solid #393d43;padding-top:10px}
+#tryBlock>button,#splitTune{width:100%;margin-top:5px}
+#splitTune{flex:none}
+#tryBlock #tryChange{color:#ffac85;background:#ff8e5912;border-color:#b4714e88}
+#lab #sources{padding:5px}
+#issues{display:grid;grid-template-columns:1fr 1fr}
+#checkText h4{margin:13px 0 4px;color:#f7f8fa}
+#lab .caution{color:#ffae8e}
+#outcomes>div{margin-top:8px}
+#otherCanvas{position:absolute;left:0;width:50%;touch-action:none;cursor:grab}
+.paired #canvas,.paired #otherCanvas{top:16%;width:50%;height:73%}
+.paired #canvas{left:50%;border-left:1px solid #a7b5c53d}
+.paired :is(#tags,#overlay,#angleTag,#gravityTag,#avoidance,.phaseRow,.eng){display:none!important}
+#pairLabels{position:absolute;top:12%;width:100%;text-align:center;pointer-events:none;font-size:13px;font-weight:550}
+#pairLabels span{flex:1;color:#75d8cc}
+#pairLabels span+span{color:#ff9c72}
+#dialog h3{margin:14px 0 6px}
+#dialogBody a{color:#91e1d7}
+@media(max-width:850px){#lab{overflow:visible}#lab select{font-size:16px}.paired #pairLabels{top:17%;font-size:11px}.paired #canvas,.paired #otherCanvas{top:22%;height:63%}}
+@media(max-width:640px){
+ #studyTools{gap:0;padding:2px}#studyTools button{font-size:11px;height:25px;padding:0 5px}
+ #studyTools #study svg{display:none}
+ #enterTune.smallPanel,#view.smallPanel{padding:0 7px;gap:4px;font-size:12px}
+}
+@media(max-width:375px){#enterTune svg,#view svg:first-child{display:none}#studyTools button{font-size:10px;padding:0 3px}}
+#demonstrate{color:#ffba91;padding:10px;width:100%;border-radius:8px;background:#ff9a6314;border:1px solid #fa8e514d}
+#lab #demoNote{color:#ffc49d}
+#lab #sampling button{font-size:11px}

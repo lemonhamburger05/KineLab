@@ -169,7 +169,7 @@ export function legDemand(ex,p,kg,phase){
  const load=ex.gear==='dumbbell'?Math.max(0,kg):0
  const supported=Math.sqrt((ex.settings.mass+2*load)/65),t=p.progress
  const calf=ex.pattern==='calf',squat=ex.pattern==='squat'
- const factor=(calf?[1,.94,.80]:[.80,.94,1])[phase]??1
+ const factor=1
  const hip=Math.sqrt(Math.max(0,hipMoment)/55),kneeExt=Math.sqrt(Math.max(0,kneeMoment)/59)
  const flex=clamp(p.hipAngle/100),ankleFlex=clamp(-p.ankleAngle/35)
  const hamLength=clamp((p.hipAngle-p.kneeAngle*.89)/75)

@@ -1,3 +1,4 @@
+import {deviationExample,attachments,experiment,evidence,lengthCue} from './study.js'
 import {createScene,clamp} from './scene'
 import {BookOpen,Lightbulb,LayoutGrid, Link2, Activity, ArrowDown, ArrowUp, BicepsFlexed, Bone, Box, Check, ChevronDown, CircleHelp, Download, Dumbbell, FoldHorizontal, Info, Maximize, Minimize, Minus, Mouse, Pause, Play, Plus, Repeat, RotateCcw, Scan, ScanLine, SkipBack, SlidersHorizontal, UnfoldHorizontal, X} from 'lucide'
 import bic from './thumbs/0.png'
@@ -37,6 +38,8 @@ const curlNotes={
  tri:['屈肘时，上臂后侧的肱三头肌随动作被拉长。','肱三头肌长度基本不变，可能与屈肘肌共同稳定关节。','肘部伸展时肱三头肌变短，主要由屈肘肌控制下放。']
 }
 const guidance=`<table><tr><td>旋转与缩放</td><td>拖动旋转，滚轮或双指捏合缩放。右键拖动或双指平移。</td></tr>
+<tr><td>分段对比</td><td>点取样值定位去程、停留与回程。点「对照实验」只改变一项，左右拖动均可同步旋转，右侧模型还可拖动器械。两侧独立构图，不能按像素测量距离。</td></tr>
+<tr><td>感受不同</td><td>选择实际遇到的情况，查看观察方法和复试建议。部分动作能播放代偿示例，退出后恢复个人设置。</td></tr>
 <tr><td>切换动作</td><td>点击标题或「动作库」。切换回来会保留肌肉、重量和姿势设置。</td></tr>
 <tr><td>动作调节</td><td>选择器械、握距、前臂、肩胛和躯干设置。点「参考姿势」和「我的设置」在同一进度对比，保持器械、训练侧和重量一致。</td></tr>
 <tr><td>俯身对比</td><td>在动作库筛选「俯身」，点标题下方的俯身角度。青色弧线显示躯干与竖直线的夹角。点击不同预设，比较同一进度下的肌肉提示和关节外力矩。</td></tr>
@@ -55,12 +58,12 @@ function mechanics(){
  if(ex.leg){
   const p=resolve(ex,angleAt(t))
   const info={squat:'估算单侧膝外力矩。躯干、头与双臂按体重的 68% 估计，由两侧平分，另计单侧大腿约 10% 体重。',hinge:'估算单侧髋外力矩。躯干、头与双臂按体重的 68% 估计，由两侧平分，质心取髋上方沿躯干 0.30 米。',calf:'估算单侧踝外力矩。假设双脚均匀承重，地面支撑力竖直向上，作用点简化到前脚掌。'}
-  return '<p>'+info[ex.pattern]+' 每侧另计一只哑铃的重量。将各外力乘以到关节的水平力臂后相加，取绝对值。</p><div class="formula">体重 '+ex.settings.mass+' kg · 每手 '+kg+' kg<br>等效力臂 '+p.arm.toFixed(3)+' m · '+p.loadMoment.toFixed(1)+' N·m</div><p>关节角度相对站姿。曲线是对称、缓慢运动的简化估计，未模拟惯性和足底压力变化，不能用于计算单块肌肉的力量或个人安全负重。</p>'
+  return '<p>'+info[ex.pattern]+' '+(kg?'每侧另计一只哑铃的重量。':'本次为徒手练习。')+'将各外力乘以到关节的水平力臂后相加，取绝对值。</p><div class="formula">体重 '+ex.settings.mass+' kg · 每手 '+kg+' kg<br>等效力臂 '+p.arm.toFixed(3)+' m · '+p.loadMoment.toFixed(1)+' N·m</div><p>关节角度相对站姿。曲线是对称、缓慢运动的简化估计，未模拟惯性和足底压力变化，不能用于计算单块肌肉的力量或个人安全负重。</p>'
  }
  const p=resolve(ex,angleAt(t)),arm=p.arm
- return `<p>当前显示单侧<b>${ex.joint}关节</b>的外力矩大小。计算使用外力作用线到关节中心的垂直距离。${ex.anchor?'假设滑轮传动比为 1∶1，张力沿绳索方向。':'重力竖直向下。'}</p>
+ return `<p>当前显示单侧<b>${ex.joint}关节</b>的外力矩大小。计算使用外力作用线到关节中心的垂直距离。${ex.hanging?'按身体近似静止、双手均分体重估算单杠向上的支撑力。忽略摆动和加速度。':ex.anchor?'假设滑轮传动比为 1∶1，张力沿绳索方向。':'重力竖直向下。'}</p>
  <div class="formula">${kg} kg ${ex.connected?'÷ 2 ':''}× 9.81 m/s² × ${arm.toFixed(3)} m<br>≈ ${moment(angleAt(t),kg).toFixed(1)} N·m</div>
- <p>${ex.connected?'共用器械的总外力假设由双手对称平分。绳把分叉的横向力未计入。':'独立器械按单侧标注重量。'}曲线覆盖一轮六秒的动作，浅色虚线代表相同器械和重量下的参考姿势。曲线重合时只显示一条线。</p>
+ <p>${ex.hanging?'这里的重量指体重。':ex.connected?'共用器械的总外力假设由双手对称平分。绳把分叉的横向力未计入。':'独立器械按单侧标注重量。'}曲线覆盖一轮六秒的动作，浅色虚线代表相同器械和重量下的参考姿势。曲线重合时只显示一条线。</p>
  <p>角度根据模型关节位置近似计算。外力矩是合力矩的大小，未区分阻力与助力方向，未计入肢体自重、加速度及摩擦，无法直接推算某块肌肉的力量或激活率。</p>`
 }
 let activeUntil=0,settleTimer
@@ -91,7 +94,7 @@ function position(id,x,y){const n=el(id);n.style.left=Math.round(x)+'px';n.style
 function path(id,d){el(id).setAttribute('d',d)}
 const point=p=>p.x.toFixed(1)+' '+p.y.toFixed(1)
 function overlay(pose){
- const lean=ex.leg?pose.lean:ex.settings.lean
+ const lean=ex.leg?pose.lean:pose.demoSettings?.lean??ex.settings.lean
  const {hip,anchors,hand,origin=hand,joint,direction,lower,axis,W,H,side,front}=scene.points()
  const mobile=W<620,visible=p=>p.x>5&&p.x<W-5&&p.y>8&&p.y<H-18
  const columns=[[],[]]
@@ -112,7 +115,7 @@ function overlay(pose){
   position('gravityTag',clamp(p.x,17,W-17),p.y)
   labels.push({x:p.x,y:p.y,r:18,h:14})
  }
- const showLean=visible(hip)&&Math.abs(side)>.985&&Math.abs(scene.state.pitch)<5&&Math.round(Math.abs(lean))>0&&(el('angleOpt').checked||tuning&&panel==='torso')
+ const showLean=!ex.station&&visible(hip)&&Math.abs(side)>.985&&Math.abs(scene.state.pitch)<5&&Math.round(Math.abs(lean))>0&&(el('angleOpt').checked||tuning&&panel==='torso')
  display(el('gLean'),showLean)
  if(showLean){
   const a=lean*Math.PI/180*(side<0?1:-1)
@@ -126,7 +129,7 @@ function overlay(pose){
   labels.push({...label,r:21,h:14})
  }
  const showA=el('angleOpt').checked&&visible(joint)
- const sideArc=!ex.primaryAngle&&!['latPull','highFly'].includes(ex.id)&&!['reverseFly','cableFly','facePull','highRow','lowFly','cablePress','yRaise','scaption'].includes(ex.id)&&Math.abs(ex.lateral||ex.id==='press'?front:side)>.7&&Math.abs(scene.state.pitch)<27
+ const sideArc=!ex.station&&!ex.primaryAngle&&!['latPull','highFly'].includes(ex.id)&&!['reverseFly','cableFly','facePull','highRow','lowFly','cablePress','yRaise','scaption'].includes(ex.id)&&Math.abs(ex.lateral||ex.id==='press'?front:side)>.7&&Math.abs(scene.state.pitch)<27
  display(el('gAngle'),showA&&sideArc);display(el('angleTag'),showA)
  if(showA){
   const ang=p=>Math.atan2(p.y-joint.y,p.x-joint.x)
@@ -140,7 +143,7 @@ function overlay(pose){
   labels.push({x:p.x,y:p.y,r:22,h:14})
  }
  for(const anchor of anchors){
-  const k=anchor.key,i=ex.keys.indexOf(k)
+  const k=anchor.key
   const tag=el('tag-'+k),show=el('labelOpt').checked&&visible(anchor)
   display(tag,show);display(el('mark-'+k),show)
   if(!show)continue
@@ -195,7 +198,7 @@ function update(){
    const count=v<.22?1:v<.49?2:v<.76?3:4
    n.parentElement.style.setProperty('--heat',heating?v.toFixed(2):.25)
    n.dataset.level=count
-   n.setAttribute('aria-label',['较轻','适中','较强','强'][count-1])
+   n.setAttribute('aria-label','模型估计'+['较轻','适中','较强','强'][count-1])
   }
   const meter=el('meter-'+key)
   if(meter){meter.style.width=v*100+'%';meter.hidden=!heating}
@@ -236,7 +239,9 @@ function update(){
  pressed(el('focus'),focus)
  $$('#views button').forEach(b=>{pressed(b,b.dataset.v===view);if(b.dataset.v===view)$('#view span').textContent=b.textContent})
  el('fade').style.opacity=view==='body'?'0':'1'
- overlay(pose)
+ if(lab)updateLab(pose,phase,torque)
+ if(split)drawPair(angle,phase,torque,heating)
+ else overlay(pose)
 }
 function schedule(){if(!request)request=requestAnimationFrame(frame)}
 function frame(now){
@@ -290,11 +295,15 @@ function rangeField(k,value,bounds,label=options[k][0]){
  return `<div class="parameter"><label for="p-${k}">${label}<output id="v-${k}">${desc(k,value)}</output></label>
  <div class="slider"><span>${bent?low+'°':options[k][1]}</span><input id="p-${k}" type="range" data-param="${k}" min="${low}" max="${high}" value="${value}" aria-valuetext="${desc(k,value)}" style="--pos:${100*(value-low)/(high-low)}%"><span>${bent?high+'°':options[k][2]}</span></div></div>`
 }
-const gearWeight=a=>a.gear==='bodyweight'?'体重':a.connected?(a.anchor?'总等效配重':'杠铃总重'):a.anchor?'单侧等效配重':'单只哑铃重量'
+const gearWeight=a=>a.hanging?'体重':a.gear==='bodyweight'?'体重':a.connected?(a.anchor?'总等效配重':'杠铃总重'):a.anchor?'单侧等效配重':'单只哑铃重量'
 function fieldMarkup(){
  const a=custom,c=a.settings
  const field=(k,label)=>rangeField(k,c[k],a.limits[k],label)
  const fixed=(k,v)=>`<div class="fixed"><span>${k}</span><b>${v}</b></div>`
+ if(a.station){
+  const kgStep='<div class="pickLabel">'+gearWeight(a)+'<div class="stepper"><button id="minusKg" aria-label="减少重量">'+icon('Minus')+'</button><div><strong id="gearKg">'+kg+'</strong> kg</div><button id="plusKg" aria-label="增加重量">'+icon('Plus')+'</button></div></div>'
+  return fixed('双手正握',gearName[a.gear])+field('width')+(a.seat?field('height')+field('lean'):'')+field('scap')+kgStep
+ }
  if(a.leg){
   const calf=a.pattern==='calf'
   const weight=a.gear==='dumbbell'?'<div class="pickLabel">单只哑铃重量<div class="stepper"><button id="minusKg" aria-label="减重">'+icon('Minus')+'</button><div><strong id="gearKg">'+kg+'</strong> kg</div><button id="plusKg" aria-label="增重">'+icon('Plus')+'</button></div></div>':''
@@ -318,6 +327,7 @@ function fieldMarkup(){
 }
 function hint(k,a){
  const c=a.settings
+ if(a.station&&['gear','side','shoulder'].includes(k))return lessons[a.id].cue
  if(a.leg){
   if(k==='mass'||k==='kg')return '两侧均分体重，哑铃按单只重量计。比较姿势时，参考动作会沿用当前体重和负荷。'
   if(a.pattern==='calf')return '保持膝盖自然伸直，观察脚跟抬高时腓肠肌和深层比目鱼肌的变化。避免向前扑。'
@@ -364,7 +374,7 @@ function adjustSettings(patch,k,rerender=false){
  activate(true,rerender)
 }
 function showSettings(){
- $('.subnav').hidden=!!ex.leg;el('concepts').hidden=!!ex.leg
+ $('.subnav').hidden=el('concepts').hidden=!!(ex.leg||ex.station)
  $$('.subnav button').forEach(b=>pressed(b,b.dataset.panel===panel))
  el('parameterFields').innerHTML=fieldMarkup()
  $$('[data-param]').forEach(n=>n.oninput=()=>{
@@ -395,10 +405,13 @@ function syncAdvice(){
  setText('advice',hint(lastEdit,custom))
  if(el('gearKg')){
   setText('gearKg',kg)
-  el('minusKg').disabled=kg<=1;el('plusKg').disabled=kg>=60
+  el('minusKg').disabled=kg<=(ex.hanging?35:1);el('plusKg').disabled=kg>=(ex.hanging?160:60)
  }
 }
 function showAdjust(next,which=panel){
+ endDemo()
+ if(lab){lab=false;el('lab').hidden=true}
+ if(!next)setSplit(false)
  expanded=false;el('atlas').hidden=true
  tuning=next;panel=ex.leg?'gear':which;referenceMode=false
  if(next)lastEdit=({gear:'gear',wrist:'deviation',torso:isBent(custom)?'lean':'shoulder'})[panel]
@@ -413,6 +426,7 @@ function showAdjust(next,which=panel){
 function activate(keep,renderControls){
  ex=referenceMode?reference:custom
  const c=ex.settings
+ if(ex.station)panel="gear"
  if(ex.leg){custom.kg=reference.kg=kg;panel='gear'}
  el('leanQuick').hidden=!isBent(ex)
  setText('leanValue','俯身 '+c.lean+'°')
@@ -420,12 +434,13 @@ function activate(keep,renderControls){
  setText('englishName',(ex.gear===actions[ex.id].gear?ex.en:gearName[ex.gear]+' · 自选变式')+' · '+(ex.leg?'双侧':ex.both?'双手':'单手')+(location.protocol==='file:'?' · 离线':''))
  setText('angleName',ex.motion+'角度')
  setText('weightName',gearWeight(ex))
- setText('torqueName',ex.leg?'单侧'+ex.joint+'关节外力矩':ex.equipment+'对'+ex.joint+'的力矩')
- setText('gravityTag',ex.pattern==='calf'?'支撑力':ex.anchor?'拉力':ex.leg?'合重力':'重力')
+ setText('torqueName',ex.hanging?'单侧肩外力矩':ex.leg?'单侧'+ex.joint+'关节外力矩':ex.equipment+'对'+ex.joint+'的力矩')
+ setText('gravityTag',ex.hanging||ex.pattern==='calf'?'支撑力':ex.anchor?'拉力':ex.leg?'合重力':'重力')
  $('.plot').title=ex.joint+'关节外力矩，浅色虚线为同重量参考姿势'
  el('compareFlag').hidden=!referenceMode
  pressed(el('refPose'),referenceMode);pressed(el('myPose'),!referenceMode)
  scene.choose(ex,keep)
+ if(split)second.choose(reference,true)
  if(tuning&&renderControls)showSettings()
  syncAdvice()
  load(0);displayState()
@@ -446,7 +461,7 @@ function updateComparison(angle,phase,current,values){
   const k=row.dataset.muscle,delta=mine[k]-ref[k]
   row.querySelector('i').style.left=ref[k]*100+'%'
   row.querySelector('b').style.width=mine[k]*100+'%'
-  row.querySelector('em').textContent=delta>.03?'增强':delta<-.03?'减弱':'接近'
+  row.querySelector('em').textContent=delta>.03?'估计↑':delta<-.03?'估计↓':'接近'
  })
 }
 
@@ -469,6 +484,7 @@ function displayState(){
  el('tags').innerHTML=live.map(k=>`<div id="tag-${k}" style="--tone:${colors[ex.keys.indexOf(k)]}" class="tag"><span></span><strong>${anatomy[k]}</strong><b class="signal" id="signal-${k}"><i></i><i></i><i></i><i></i></b></div>`).join('')
  prevLabel=''
  scene.appearance(live,mode,el('isolate').checked)
+ if(split)second.appearance(live,mode,el('isolate').checked)
  if(tuning)setupComparison()
  schedule()
 }
@@ -503,6 +519,8 @@ function updateAtlas(levels,phase,heating){
  })
 }
 function choose(id,override={}){
+ if(lab)showAdjust(false)
+ if(split)setSplit(false)
  if(expanded){expanded=false;el("atlas").hidden=true;$(".muscles").hidden=$(".stats").hidden=false;document.body.classList.remove("tuning")}
  if(custom)memory.set(custom.id,{kg,chosen,settings:custom.settings,tracking})
  const prior=memory.get(id)
@@ -526,11 +544,12 @@ function openShared(){
  const id=Object.prototype.hasOwnProperty.call(actions,p.get('exercise'))?p.get('exercise'):'barCurl'
  const opt={settings:Object.fromEntries(Object.keys(actions[id].settings).filter(k=>p.has(k)).map(k=>[k,p.get(k)])),tracking:p.get('track')==='1'}
  if(p.has('muscles'))opt.chosen=actions[id].keys.filter(k=>p.get('muscles').split(',').includes(k))
- if(actions[id].kg&&p.has('kg')&&Number.isInteger(+p.get('kg')))opt.kg=clamp(+p.get('kg'),1,60)
+ if(actions[id].kg&&p.has('kg')&&Number.isInteger(+p.get('kg')))opt.kg=clamp(+p.get('kg'),actions[id].hanging?35:1,actions[id].hanging?160:60)
  if(p.has('time')&&Number.isFinite(+p.get('time')))opt.time=clamp(+p.get('time'),0,6)
  play(false);choose(id,opt)
 }
 async function share(){
+ if(savedCustom){toast('请结束代偿演示后再分享个人设置');return}
  const url=new URL(location.href)
  url.search=''
  const settings=Object.keys(ex.settings).map(k=>k+'='+ex.settings[k]).join('&')
@@ -545,7 +564,7 @@ async function share(){
   el('dialog').showModal();el('dialog').scrollTop=0;field.focus();field.select()
  }
 }
-const categories=[['腿臀 · 徒手与负重','squat dbSquat hipHinge rdl calfRaise dbCalfRaise'],['肩袖与肩带','externalRotation internalRotation highRotation shrug'],['手臂与前臂','barCurl ezCurl curl hammer cable pushdown wristCurl reverseCurl kickback'],['胸肩','press lateral front cableFly cablePress lowFly highFly scaption'],['背部与肩后侧','row highRow pulldown facePull reverseFly underRow lowRow yRaise latPull']]
+const categories=[['卧推凳与固定器械','bench pullup seatedPull'],['腿臀 · 徒手与负重','squat dbSquat hipHinge rdl calfRaise dbCalfRaise'],['肩袖与肩带','externalRotation internalRotation highRotation shrug'],['手臂与前臂','barCurl ezCurl curl hammer cable pushdown wristCurl reverseCurl kickback'],['胸肩','press lateral front cableFly cablePress lowFly highFly scaption'],['背部与肩后侧','row highRow pulldown facePull reverseFly underRow lowRow yRaise latPull']]
 function showLibrary(){
  if(!ex)return
  play(false);closeMenus()
@@ -566,7 +585,7 @@ function showLibrary(){
    const muscle=query&&a.keys.find(k=>anatomy[k].includes(query))
    b.querySelector('small').textContent=muscle?anatomy[muscle]+' · '+a.roles[a.keys.indexOf(muscle)]:(a.leg?a.equipment:a.singleOnly?'单手':a.both?'双手':'单手可切换')+' · '+anatomy[a.keys[0]]
    const match=[a.name,a.en,...a.keys.map(k=>anatomy[k])].join(' ').toLowerCase().includes(query)
-   b.hidden=!match||![true,a.both&&!a.leg,a.gear==='dumbbell',['barbell','ez'].includes(a.gear),!!a.anchor,isBent(a),!!a.leg||!!a.primaryAngle||['highFly','latPull'].includes(a.id),!!a.leg,['externalRotation','highRotation','internalRotation','scaption','lateral','yRaise','press'].includes(a.id),a.gear==='bodyweight'][i]
+   b.hidden=!match||![true,a.both&&!a.leg,a.gear==='dumbbell',['barbell','ez'].includes(a.gear),!!a.anchor,isBent(a),!!a.station||!!a.leg||!!a.primaryAngle||['highFly','latPull'].includes(a.id),!!a.leg,['externalRotation','highRotation','internalRotation','scaption','lateral','yRaise','press'].includes(a.id),a.gear==='bodyweight'||a.hanging][i]
   })
   $$('.catalog section').forEach(section=>section.hidden=![...section.querySelectorAll('.exercise-option')].some(b=>!b.hidden))
   el('noResults').hidden=$$('.exercise-option').some(n=>!n.hidden)
@@ -590,19 +609,170 @@ function explain(type){
  play(false);closeMenus()
  const names={lesson:ex.name+' · 动作要领',heat:'如何看发力高亮',glossary:'关节与握法'}
  const l=lessons[ex.id]
- const heat='<p>每种颜色代表一块肌肉。模型越亮、标注旁亮起的格数越多，该肌肉在当前模型中的参与提示越强。等长停留和下放阶段也可能在用力。</p><p>亮度由训练角色、外力臂、重量、动作阶段和姿势等启发式规则生成。不同人的真实发力可能差别很大，不能把亮度当作肌电、力量或训练效果。拮抗肌的长度变化也不等于主动发力。</p><p>手腕与前臂页会同时标出两组腕肌。桡侧包括桡侧腕屈肌与桡侧腕长、短伸肌，尺侧包括尺侧腕屈肌与腕伸肌。同组中的肌肉不一定同时收缩。</p>'
+ const heat=evidence+'<p>每种颜色代表一块肌肉。模型越亮、标注旁亮起的格数越多，该肌肉在当前模型中的参与提示越强。等长停留和下放阶段也可能在用力。</p><p>亮度由训练角色、外力臂、重量、动作阶段和姿势等启发式规则生成。不同人的真实发力可能差别很大，不能把亮度当作肌电、力量或训练效果。拮抗肌的长度变化也不等于主动发力。</p><p>手腕与前臂页会同时标出两组腕肌。桡侧包括桡侧腕屈肌与桡侧腕长、短伸肌，尺侧包括尺侧腕屈肌与腕伸肌。同组中的肌肉不一定同时收缩。</p>'
  const rows=type==='lesson'?[['参考动作',l.cue],['感受发力',l.feel],['常见调整',l.avoid],['试一试',hint(lastEdit,custom)]]:glossary
  setText('dialogTitle',names[type])
  el('dialogBody').innerHTML=type==='heat'?heat:'<table>'+rows.map(([k,v])=>'<tr><td>'+k+'</td><td>'+v+'</td></tr>').join('')+'</table><p class="disclaimer">模型不会识别你的实际姿势。请在舒适范围内练习，若出现关节疼痛，请停止动作。</p>'
  el('dialog').showModal();el('dialog').scrollTop=0
 }
+let savedCustom=null,lab=false,split=false,second,labKey,studyTab='segment',issue='weak'
+const steps=[.8,1.6,2.7,6-2.8*2/3,6-2.8/3]
+const labels=['前段','后段','停留','回程初','回程末']
+const painText='先停止引发不适的动作，不要加重、硬撑或反复诱发症状。若疼痛持续、反复，或伴麻木、无力，请及时寻求医疗评估。'
+function endDemo(){
+ if(!savedCustom)return
+ custom=savedCustom;savedCustom=null;reference=referenceFor(custom);lastEdit='gear'
+ el('demoNote').hidden=true;el('demonstrate').textContent='代偿演示 · '+deviationExample(custom)[2]
+ el('tryBlock').hidden=issue==='pain'&&studyTab==='check'
+ play(false);activate(true,false);populateStudy()
+}
+function setSplit(on){
+ if(!on&&savedCustom)endDemo()
+ if(on&&referenceMode){referenceMode=false;activate(true,false)}
+ if(on&&!second){
+  const other=el('otherCanvas')
+  second=createScene(other,()=>{})
+  other.onpointerdown=e=>{other.setPointerCapture(e.pointerId)}
+  other.onpointermove=e=>{if(other.hasPointerCapture(e.pointerId))scene.move(e.movementX,e.movementY,e.shiftKey)}
+  other.onwheel=e=>{e.preventDefault();scene.zoom(Math.exp(clamp(-e.deltaY*.0012,-.22,.22)))}
+ }
+ split=on
+ document.body.classList.toggle('paired',on)
+ el('otherCanvas').hidden=el('pairLabels').hidden=!on
+ for(const key of ['split','splitTune']){
+  pressed(el(key),on)
+  setText(key,on?'回到单屏':key==='split'?'并排查看':'并排对比参考姿势')
+ }
+ if(on){second.choose(reference);second.appearance(liveKeys(),mode,el('isolate').checked)}
+ schedule()
+}
+function drawPair(angle,phase,torque,heating){
+ const ref=resolve(reference,angle)
+ ref.assisted=assistedAt(reference,angle)
+ second.pose(angle,ref);second.setKg(kg)
+ second.heat(heating?demand(reference,ref,kg,phase):Object.fromEntries(liveKeys().map(k=>[k,.7])))
+ for(const k of ['view','yaw','pitch','zoom','x','y','focus']){
+  if(second.state[k]!==scene.state[k]){second.state[k]=scene.state[k];second.mark()}
+ }
+ second.render(playing||performance.now()<activeUntil)
+ const val=reference.leg?ref.loadMoment:ref.arm*kg*9.81*reference.split
+ setText('leftPose','A  参考 · '+val.toFixed(1)+' N·m')
+ setText('rightPose',(ex.demo?'B  演示 · ':'B  设置 · ')+torque.toFixed(1)+' N·m')
+}
+function openStudy(tab){
+ endDemo()
+ play(false);closeMenus()
+ if(tuning||expanded)showAdjust(false)
+ lab=true
+ document.body.classList.add('tuning')
+ $('.muscles').hidden=$('.stats').hidden=true;el('lab').hidden=false
+ labKey=chosen[0]||ex.keys[0]
+ const menu=el('labMuscle')
+ menu.innerHTML=ex.keys.map(k=>'<option value="'+k+'" '+(k===labKey?'selected':'')+'>'+anatomy[k]+'</option>').join('')
+ if(!chosen.length){chosen=[labKey];displayState()}
+ populateStudy()
+ switchStudy(tab)
+ if(window.innerWidth<=850)$('.workspace').scrollIntoView?.({block:'start'})
+}
+function populateStudy(){
+ const e=experiment(custom),v=clamp(e.value,...custom.limits[e.key])
+ setText('tryChange','对照实验 · '+e.label+' '+desc(e.key,v))
+ const changes=['width','lean','height','twist','deviation','shoulder','scap','wrist','depth','bias'].filter(k=>custom.settings[k]!==reference.settings[k])
+ setText('watch',(changes.length?'B 相对 A 改变了'+changes.map(k=>options[k][0]).join('、')+'。':'当前 A 与 B 设置相同。')+e.watch)
+ el('sampling').innerHTML=steps.map((time,i)=>{
+  const val=moment(angleAt(time),kg)
+  return '<button data-sample="'+i+'">'+labels[i]+'<b>'+val.toFixed(1)+'</b></button>'
+ }).join('')
+ $$('[data-sample]').forEach((n,i)=>n.onclick=()=>seek(steps[i]))
+ const [from,to,fiber]=attachments[labKey]
+ setText('fromRegion',from);setText('toRegion',to);setText('fiber',fiber)
+ el('pathCard').style.setProperty('--tone',colors[ex.keys.indexOf(labKey)])
+ schedule()
+}
+function switchStudy(tab){
+ endDemo()
+ studyTab=tab
+ const checks=tab==='check'
+ el('segmentBody').hidden=checks;el('checkBody').hidden=!checks
+ pressed(el('segmentTab'),!checks);pressed(el('checkTab'),checks)
+ if(checks)selectIssue('weak')
+ else el('tryBlock').hidden=false
+ el('lab').scrollTop=0
+ schedule()
+}
+function selectIssue(k){
+ endDemo()
+ const demo=deviationExample(custom)
+ el('demonstrate').hidden=!demo||k==='pain'
+ if(demo)setText('demonstrate','代偿演示 · '+demo[2])
+ issue=k
+ const danger=k==='pain',e=experiment(ex)
+ $$('[data-issue]').forEach(n=>pressed(n,n.dataset.issue===k))
+ el('outcomes').hidden=el('tryBlock').hidden=danger
+ if(danger){play(false);setSplit(false)}
+ const source=ex.anchor?'核对滑轮位置、传动比和把手，标重未必等于手上张力。':ex.hanging?'模型按静止、两手均分体重估算，摆动和加速度会改变结果。':ex.leg?'脚掌支撑、肢段比例和关节活动度都可能与模型不同。':'惯性、肢段重量和身体比例都可能改变实际难度。'
+ const reason={weak:'酸胀感不明显，仍可能有肌肉参与。先看轨迹是否稳定，不必为了追求感觉而加重。',other:'协同肌或握力可能先疲劳。其他部位有感觉本身不能证明代偿。',stage:'力矩大时未必最吃力。肌肉在不同角度产生力矩的能力也会改变。'}[k]
+ el('checkText').innerHTML=danger?'<p class="caution">'+painText+'</p>':'<p>'+reason+source+'</p><h4>① 先核对能看见的动作</h4><p>'+lessons[ex.id].cue+'</p><h4>② 一次只改一项</h4><p>'+e.check+'</p><h4>③ 怎样判断有没有改善</h4><p>无疼痛时，用相同视角、节奏和舒适幅度比较两次。观察轨迹是否更稳、回程是否可控。不要以酸痛或颜色作为达标条件。</p>'
+ setText('feedback','')
+ $$('[data-result]').forEach(n=>pressed(n,false))
+}
+function updateLab(p,phase,torque){
+ if(studyTab==='check')return
+ const seg=t<1.2?0:t<2.4?1:t<3.2?2:t<4.6?3:4
+ setText('phaseLabel',ex.joint+'外力矩 · N·m')
+ $$('[data-sample]').forEach((n,i)=>pressed(n,i===seg))
+ const position=seg===2?'停留':ex.phases[phase]+(seg===0||seg===3?'前半程':'后半程')
+ setText('phaseReading',position+' · 当前 '+torque.toFixed(1)+' N·m，等效力臂 '+(p.arm*100).toFixed(1)+' cm。点按上方数值跳转到去程及回程各自 25%、75% 的行程位置或停留段。外力矩无法确定肌肉间的负荷分配。')
+ const cue=lengthCue(ex,labKey,phase)
+ setText('lengthCue',cue)
+ const trend=lengthCue(ex,labKey,0)
+ const dir=trend.includes('缩短')?-1:trend.includes('伸长')?1:0
+ const u=(angleAt(t)-ex.range[0])/(ex.range[1]-ex.range[0])
+ el('strand').setAttribute('transform','translate(140 21) scale('+(dir ? .83+dir*u*.15 : 1)+' '+(1-dir*u*.16)+') translate(-140 -21)')
+ const i=ex.keys.indexOf(labKey)
+ setText('roleCue',anatomy[labKey]+' · '+(p.assisted?'外力可能助动，角色未判定':'常见角色为'+ex.roles[i])+'。实际张力未知。')
+}
+function wireStudy(){
+ click('demonstrate',()=>{
+  if(savedCustom){endDemo();return}
+  const demo=deviationExample(custom)
+  savedCustom=custom;custom={...reference,demo}
+  el('demoNote').hidden=false;el('tryBlock').hidden=true
+  setText('demoNote',demo[3]+' 这里只演示可能的差异，未判断你的动作。')
+  setText('demonstrate','结束演示 · 恢复设置')
+  t=0;lastEdit=demo[0];activate(true,false);switchView('side');setSplit(true);play(true)
+ })
+ click('study',()=>openStudy('segment'));click('different',()=>openStudy('check'))
+ click('segmentTab',()=>switchStudy('segment'));click('checkTab',()=>switchStudy('check'))
+ click('leaveLab',()=>showAdjust(false));click('studyMath',()=>showGuide(true))
+ click('sources',()=>{play(false);setText('dialogTitle','依据、假设与局限');el('dialogBody').innerHTML=evidence;el('dialog').showModal();el('dialog').scrollTop=0})
+ click('split',()=>setSplit(!split));click('splitTune',()=>setSplit(!split))
+ click('tuneLab',()=>{showAdjust(true);setSplit(true)})
+ click('tryChange',()=>{
+  play(false)
+  const e=experiment(custom)
+  custom=configure(ex.id,{...reference.settings,[e.key]:e.value});reference=referenceFor(custom)
+  lastEdit=e.key;activate(true,false);switchView(e.view);setSplit(true);populateStudy()
+  toast('已从参考姿势只改变'+options[e.key][0])
+ })
+ el('labMuscle').onchange=e=>{
+  labKey=e.target.value;chosen=[labKey];tracking=false;displayState();populateStudy()
+ }
+ $$('[data-issue]').forEach(n=>n.onclick=()=>selectIssue(n.dataset.issue))
+ $$('[data-result]').forEach(n=>n.onclick=()=>{
+  if(n.dataset.result==='worse'){selectIssue('pain');return}
+  $$('[data-result]').forEach(b=>pressed(b,b===n))
+  setText('feedback',n.dataset.result==='better'?'先保留这个调整，在相同条件下复查几次。更可控仍不能证明某块肌肉刺激更大。':'不必强行模仿模型。恢复舒适设置，记录哪里、哪一段感觉不同，可请合格教练现场核对。')
+ })
+}
+
 function setupAdjust(){
  click('leanQuick',()=>{play(false);showAdjust(true,'torso');switchView('side')})
  click('intensityHelp',()=>explain('heat'));click('concepts',()=>explain('glossary'));click('lesson',()=>explain('lesson'))
  click('enterTune',()=>showAdjust(!tuning));click('toTune',()=>showAdjust(true));click('backMuscles',()=>showAdjust(false))
  $$('.subnav button').forEach(b=>b.onclick=()=>showAdjust(true,b.dataset.panel))
  click('explainMoment',()=>showGuide(true))
- click('refPose',()=>{play(false);referenceMode=true;activate(true,false)})
+ click('refPose',()=>{setSplit(false);play(false);referenceMode=true;activate(true,false)})
  click('myPose',()=>{play(false);referenceMode=false;activate(true,false)})
  click('resetPose',()=>{play(false);custom=reference;lastEdit='gear';referenceMode=false;activate(true,true);toast('已重置姿势，保留器械、训练侧和重量')})
 }
@@ -617,8 +787,8 @@ function load(delta){
  if(ex.leg&&delta){
   kg=clamp(kg+delta,1,60);activate(true,false);return
  }
- kg=clamp(kg+delta,1,60);setText('kg',kg)
- el('lighter').disabled=kg<=1;el('heavier').disabled=kg>=60
+ kg=clamp(kg+delta,ex.hanging?35:1,ex.hanging?160:60);setText('kg',kg)
+ el('lighter').disabled=kg<=(ex.hanging?35:1);el('heavier').disabled=kg>=(ex.hanging?160:60)
  drawCurve();schedule()
 }
 function switchView(v){closeMenus();if(v==='body'){el('isolate').checked=false;displayState()}scene.changeView(v)}
@@ -670,7 +840,7 @@ function wire(){
  }
  refreshHint();window.addEventListener('resize',refreshHint)
  $$('i[data-i]').forEach(n=>n.outerHTML=icon(n.dataset.i))
- setupAdjust()
+ setupAdjust();wireStudy()
  click('chooseExercise',showLibrary);click('library',showLibrary)
  click('openAtlas',showAtlas)
  click('closeAtlas',()=>showAdjust(false))
@@ -724,6 +894,7 @@ function wire(){
  document.addEventListener('keydown',e=>{
   if(e.target.matches('[data-param],select')||el('dialog').open||e.altKey||e.metaKey||e.ctrlKey)return
   if(e.key==='Escape'){
+   if(lab)showAdjust(false)
    closeMenus()
    if(document.body.classList.contains('immersive')){document.body.classList.remove('immersive');fullscreenChanged()}
   }

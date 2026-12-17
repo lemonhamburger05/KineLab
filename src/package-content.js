@@ -1,6 +1,6 @@
 import {strToU8,zipSync} from 'fflate'
 const instructions=`KineLab 运动解剖实验室
-36 个动作 · 73 种动作和器械组合
+39 个动作 · 76 种动作和器械组合
 
 离线使用
 解压后，使用电脑上的 Chrome、Edge、Safari 或 Firefox 打开 index.html。也可以把 index.html 单独改名为 KineLab.html 后转发。模型、字体、程序均已内嵌，无需登录或联网。手机聊天软件的文件预览可能无法运行 3D 网页，请先保存文件，再用支持本地 HTML 和 JavaScript 的浏览器打开。若设备不允许打开本地网页，请使用静态部署方式。
