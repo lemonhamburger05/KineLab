@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101114">
+<title>KineLab 运动解剖实验室 · 3D 动作与发力观察</title>
+<meta name="description" content="旋转三维人体，拖动器械或时间轴，对比 36 个动作中握法、肩胛、躯干和器械设置对肌肉与力矩的影响。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect width='36' height='36' rx='8' fill='%2314161a'/%3E%3Cpath fill='%23ff6837' d='M3 27L11 8H17L9 27ZM13 20L24 8H32L20 20L26 27H18Z'/%3E%3C/svg%3E">
+<style>/*STYLE*/</style>
+</head>
+<body>
+<header>
+  <div class="brand"><svg viewBox="0 0 39 30" width="38" height="32" aria-hidden="true" fill="currentColor"><path d="M.3 28 11 2h7.4L7.6 28zM13.2 19.2 29.4 2h9L23.1 18.3l6.8 9.7H21z"/></svg>KineLab</div>
+  <span class="brandline"></span><span class="brand-cn">运动解剖实验室</span>
+  <div class="spacer"></div>
+  <button id="library" class="headbtn" aria-haspopup="dialog"><i data-i="LayoutGrid"></i>动作库</button>
+  <button id="offline" class="headbtn" title="保存离线网页" aria-label="保存离线网页"><i data-i="Download"></i><span>离线版</span></button>
+  <button id="share" class="headbtn" aria-label="复制当前动作链接" title="复制当前动作链接"><i data-i="Link2"></i><span>分享动作</span></button>
+  <button id="help" class="headbtn" aria-label="操作指南"><i data-i="CircleHelp"></i><span>操作指南</span></button>
+  <span class="headsep"></span>
+  <button id="fullscreen" class="headbtn" aria-label="全屏" title="全屏"><i data-i="Maximize"></i></button>
+</header>
+<main>
+<section class="workspace" aria-label="三维动作演示">
+  <div id="stage">
+    <div id="grid"></div>
+    <canvas id="canvas" tabindex="0" aria-label="可交互的人体模型，拖动旋转，滚轮缩放，拖动器械调节姿势"></canvas>
+    <div id="fade"></div>
+    <div id="loading"><div class="loader"></div><span>正在构建三维模型…</span></div>
+    <div class="stage-title">
+      <h1><button id="chooseExercise" title="切换动作" aria-haspopup="dialog"><span id="exerciseName">哑铃弯举</span><i data-i="ChevronDown"></i></button></h1><div class="eng" id="englishName">Dumbbell Curl</div>
+      <div class="phaseRow"><div class="phase"><span id="phaseIcon"></span><b id="phase">抬起阶段</b></div>
+      <button id="lesson"><i data-i="BookOpen"></i>动作要领</button>
+      <button id="leanQuick" hidden title="调整躯干倾角并切换到侧视图"><i data-i="SlidersHorizontal"></i><span id="leanValue"></span></button></div>
+    </div>
+    <div class="stage-top">
+      <div class="layerControl smallPanel">
+        <button id="muscleView" aria-label="肌肉视图" title="肌肉视图" aria-pressed="true"><i data-i="BicepsFlexed"></i><span>肌肉</span></button>
+        <button id="boneView" aria-label="骨骼视图" title="骨骼视图" aria-pressed="false"><i data-i="Bone"></i><span>骨骼</span></button>
+      </div>
+      <button id="option" class="smallPanel" title="显示设置" aria-label="显示设置" aria-expanded="false"><i data-i="SlidersHorizontal"></i></button>
+      <div id="options" class="popup" hidden>
+        <h4>显示设置</h4>
+        <label>动态高亮<input type="checkbox" id="heatOpt" class="switch" checked></label>
+        <label>肌肉标注<input type="checkbox" id="labelOpt" class="switch" checked></label>
+        <label>阻力方向<input type="checkbox" id="forceOpt" class="switch" checked></label>
+        <label>关节角度<input type="checkbox" id="angleOpt" class="switch"></label>
+        <label>背景网格<input type="checkbox" id="gridOpt" class="switch" checked></label>
+      </div>
+    </div>
+    <div class="tools smallPanel">
+      <button id="zoomIn" aria-label="放大" title="放大 (+)"><i data-i="Plus"></i></button>
+      <button id="zoomOut" aria-label="缩小" title="缩小 (-)"><i data-i="Minus"></i></button>
+      <div></div>
+      <button id="focus" aria-label="聚焦观察部位" title="聚焦观察部位"><i data-i="Scan"></i></button>
+      <button id="reset" aria-label="复位视角" title="复位视角 (R)"><i data-i="RotateCcw"></i></button>
+    </div>
+    <svg id="overlay" width="100%" height="100%" aria-hidden="true">
+      <g id="gMuscle"></g>
+      <g id="gGravity" fill="none" stroke="#ff7d46" stroke-width="1.8"><path id="gravity" stroke-dasharray="4 4"/><path id="arrow" fill="#ff7d46" stroke-linejoin="round"/></g>
+      <g id="gLean" fill="none" stroke="#59dbcc" stroke-width="1.7" style="display:none">
+        <path id="leanPlumb" stroke-dasharray="4 4"/><path id="leanLine"/>
+        <text id="leanText" font-size="14" font-weight="600" fill="#b4fff4" stroke="#141f20" stroke-width="4" paint-order="stroke" text-anchor="middle"></text>
+      </g>
+      <g id="gAngle" fill="none" stroke="#e3edf6" stroke-width="1.4"><path id="rays" opacity=".7" stroke-dasharray="3 3"/><path id="arc"/></g>
+    </svg>
+    <div id="tags"></div>
+    <div id="gravityTag">重力</div>
+    <div id="angleTag"></div>
+    <div id="avoidance" hidden title="手臂和器械已随姿势调整，力矩按显示的轨迹计算">已调整轨迹避让身体</div>
+    <div id="compareFlag" hidden>参考姿势</div>
+    <div class="stage-foot">
+      <div class="view-wrap">
+        <button id="view" class="smallPanel" title="选择观察视角" aria-expanded="false"><i data-i="Box"></i><span>自由视角</span><i data-i="ChevronDown"></i></button>
+        <div id="views" class="popup" hidden>
+          <button data-v="free" aria-pressed="true">自由视角</button>
+          <button data-v="front">正面</button>
+          <button data-v="side">右侧面</button>
+          <button data-v="back">背面</button>
+          <button data-v="body">全身</button>
+        </div>
+      </div>
+      <div class="hint"><i data-i="Mouse"></i>拖动旋转<span>·</span>滚轮缩放<span>·</span>拖动器械调节姿势</div>
+      <button id="enterTune" class="smallPanel"><i data-i="SlidersHorizontal"></i><span>动作调节</span></button>
+    </div>
+  </div>
+  <section class="playback card" aria-label="播放控制">
+    <button id="play" aria-label="播放" title="播放 (空格)"><i data-i="Play"></i></button>
+    <button id="restart" aria-label="回到起点" title="回到起点"><i data-i="SkipBack"></i></button>
+    <div class="timeline">
+      <div class="rail">
+        <div class="progress"></div><div class="tick a"></div><div class="tick b"></div><div class="thumb"></div>
+      </div>
+      <input id="scrub" type="range" min="0" max="6000" step="1" value="1280" aria-label="动作进度">
+      <div class="phases"><button data-jump="0">抬起</button><button data-jump="2400">停留</button><button data-jump="3200">放下</button></div>
+    </div>
+    <div class="elapsed"><span id="now">1.3</span><span> / 6.0 s</span></div>
+    <div class="speed-wrap">
+      <button id="speed" aria-haspopup="true" aria-expanded="false" aria-label="播放速度"><span>1×</span><i data-i="ChevronDown"></i></button>
+      <div id="speeds" class="popup" hidden>
+        <button data-speed="0.25">0.25×</button>
+        <button data-speed="0.5">0.5×</button>
+        <button data-speed="1" aria-pressed="true">1×</button>
+        <button data-speed="1.5">1.5×</button>
+        <button data-speed="2">2×</button>
+      </div>
+    </div>
+    <button id="loop" aria-label="循环播放" aria-pressed="true" title="循环播放"><i data-i="Repeat"></i></button>
+  </section>
+</section>
+<aside>
+  <section class="card muscles">
+    <div class="section-title muscleHeading"><i data-i="ScanLine"></i><h2>肌肉观察</h2><button id="toTune">动作调节<i data-i="SlidersHorizontal"></i></button></div>
+    <div class="selectbar"><span id="selectionCount" aria-live="polite"></span><button id="openAtlas">细分肌群</button><label class="isolate">仅看所选<input type="checkbox" id="isolate" class="switch"></label></div>
+    <div id="list"></div>
+    <div id="description"><div class="descHead"><div id="contraction"></div><button id="intensityHelp" title="了解发力示意">发力示意<i data-i="Info"></i></button></div><p id="note"></p></div>
+  </section>
+  <section class="card" id="atlas" hidden>
+   <div class="section-title"><i data-i="ScanLine"></i><h2>细分肌群</h2><button id="closeAtlas">返回概览<i data-i="X"></i></button></div>
+   <div class="selectbar"><span id="atlasCount"></span><button id="selectAll">全选</button><button id="resetAtlas">默认</button><label class="isolate">仅看所选<input type="checkbox" id="soloAtlas" class="switch"></label></div>
+   <div id="atlasList"></div>
+   <div id="atlasInfo"><div><strong id="structure"></strong><button id="inspect"><i data-i="Scan"></i>单独聚焦</button></div><p id="structureInfo"></p><p id="structurePhase"></p></div>
+   <button id="atlasTune">比较动作设置<i data-i="SlidersHorizontal"></i></button>
+  </section>
+  <section class="card stats">
+    <div class="section-title"><i data-i="Activity"></i><h2>力学分析</h2><button id="math" title="力矩计算说明" aria-label="力矩计算说明"><i data-i="Info"></i></button></div>
+    <div class="numbers">
+      <div><div class="metric" id="angleName">屈肘角度</div><div class="value"><b id="angle">90</b><span>°</span></div></div>
+      <div><div class="metric" id="torqueName">哑铃对肘的力矩</div><div class="value"><b id="torque">17.2</b><small>N·m</small></div></div>
+    </div>
+    <div class="plot" title="哑铃对肘的重力矩，拖动曲线可以定位动作">
+      <svg viewBox="0 0 300 76" preserveAspectRatio="none" aria-hidden="true">
+        <defs><linearGradient id="shade" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#ff692f" stop-opacity=".28"/><stop offset="1" stop-color="#ff692f" stop-opacity=".01"/></linearGradient></defs>
+        <path d="M0,8H300 M0,41H300 M0,74H300" stroke="#393d43" stroke-dasharray="3 4"/>
+        <path id="referenceLine" stroke-dasharray="4 3" fill="none" stroke="#9faabd" stroke-width="1.5" vector-effect="non-scaling-stroke"/><path id="area" fill="url(#shade)"/><path id="curve" fill="none" stroke="#ff773e" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+      </svg>
+      <span id="scaleTop"></span><span id="cursor"></span><i id="dot"></i>
+    </div>
+    <div class="axis"><span>0 s</span><span>3 s</span><span>6 s</span></div>
+    <div class="kgRow"><div><i data-i="Dumbbell"></i><span id="weightName">哑铃重量</span></div><div class="stepper"><button id="lighter" title="减少 1 kg" aria-label="减重"><i data-i="Minus"></i></button><div><strong id="kg">8</strong> kg</div><button id="heavier" title="增加 1 kg" aria-label="增重"><i data-i="Plus"></i></button></div></div>
+  </section>
+  <section class="card adjust" id="adjust" hidden>
+    <div class="section-title"><i data-i="SlidersHorizontal"></i><h2>动作调节</h2><button id="backMuscles"><i data-i="ScanLine"></i>肌肉观察</button></div>
+    <div class="subnav" aria-label="调节类别">
+      <button data-panel="gear">器械与握距</button><button data-panel="wrist">手腕与前臂</button><button data-panel="torso">肩与躯干</button>
+    </div>
+    <div id="parameterFields"></div>
+    <div class="liveCoach"><div><i data-i="Lightbulb"></i><b id="coachTitle">动作提示</b><button id="concepts">术语解释</button></div><p id="advice"></p></div>
+    <div class="compare">
+     <div class="compareHeader"><b>同一进度对比</b><button id="resetPose"><i data-i="RotateCcw"></i>重置调节</button></div>
+     <div class="compSwitch"><button id="refPose"><span>参考姿势</span><strong id="baseline"></strong></button><button id="myPose"><span>我的设置</span><strong id="myValue"></strong></button></div>
+     <div class="compareMeta"><span id="comparisonTitle"></span><button id="explainMoment"><i data-i="Info"></i>计算说明</button></div>
+     <div id="comparisonLevels"></div>
+     <div class="compareKey">发力示意　<span>浅线为参考，亮条为我的设置</span></div>
+    </div>
+  </section>
+</aside>
+</main>
+<dialog id="dialog" aria-labelledby="dialogTitle">
+  <div class="section-title"><h2 id="dialogTitle"></h2><button id="close" aria-label="关闭"><i data-i="X"></i></button></div>
+  <div id="dialogBody"></div>
+</dialog>
+<div id="toast" role="status"></div>
+<script>/*SCRIPT*/</script>
+</body>
+</html>

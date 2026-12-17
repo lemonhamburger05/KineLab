@@ -1,0 +1,19 @@
+{
+  "name": "kinelab",
+  "version": "0.1.0",
+  "description": "KineLab 运动解剖实验室",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "type": "module",
+  "dependencies": {
+    "@fontsource-variable/inter": "^5.3.2",
+    "esbuild": "^0.28.2",
+    "fflate": "^0.8.4",
+    "lucide": "^1.92.0",
+    "three": "^0.180.0"
+  },
+  "private": true
+}

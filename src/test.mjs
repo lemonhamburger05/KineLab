@@ -1,0 +1,136 @@
+import assert from 'node:assert/strict'
+import {actions,anatomy,angleAt,colors,contraction,moment,phaseAt,resolve,timeAt} from './motion.js'
+import dataSource from 'node:fs'
+const structures=JSON.parse(dataSource.readFileSync(new URL('./data.json',import.meta.url)))
+const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-6,`${a} ≠ ${b}`)
+for(const ex of Object.values(actions)){
+ const name=ex.name
+ assert.equal(ex.keys.length,new Set(ex.keys).size)
+ assert.ok(ex.keys.length>=2&&ex.keys.length<=colors.length)
+ for(const [i,k] of ex.keys.entries()){
+  assert.ok(anatomy[k]&&structures[k]&&ex.roles[i],k)
+  for(let phase=0;phase<3;phase++)assert.ok(contraction(ex,i,phase)&&ex.notes[phase]&&ex.phases[phase])
+ }
+ near(angleAt(ex,0),ex.range[0])
+ near(angleAt(ex,6),ex.range[0])
+ near(angleAt(ex,2.8),ex.range[1])
+ for(let i=0;i<=300;i++){
+  const t=i/50,angle=angleAt(ex,t),p=resolve(ex,angle)
+  const torque=moment(ex,angle,ex.kg)
+  if(ex.leg){
+   assert.ok(torque>=0&&torque<200)
+   near(p.legAngle,ex.pattern==="calf"?p.ankleAngle:ex.pattern==="hinge"?p.hipAngle:p.kneeAngle)
+   near(p.loadMoment,torque)
+   near(angleAt(ex,timeAt(ex,angle,phaseAt(t)===2)),angle)
+   continue
+  }
+  assert.ok(torque>0&&torque<100,name)
+  near(torque*2,moment(ex,angle,ex.kg*2))
+  near(p.force.length(),1)
+  near(p.grip.length(),1)
+  near(angleAt(ex,timeAt(ex,angle,phaseAt(t)===2)),angle)
+  if(!ex.anchor)near(p.force.y,-1)
+  if(phaseAt(t)===0){
+   const delta=resolve(ex,angleAt(ex,t+.001)).forcePoint.sub(p.forcePoint)
+   assert.ok(delta.dot(p.force)<0,name+' must work against the load')
+  }
+ }
+ console.log(name,'OK')
+}
+
+
+import {configure, demand, assistedAt} from './motion.js'
+let count=0
+for(const action of Object.values(actions)){
+ for(const gear of action.gears){
+  for(const sign of [-1,0,1]){
+   const settings={gear,side:2}
+   if(sign)for(const k in action.limits)settings[k]=1000*sign
+   const ex=configure(action.id,settings)
+   for(const f of [0,.25,.5,.75,1]){
+    const a=ex.range[0]*(1-f)+ex.range[1]*f
+    const p=resolve(ex,a)
+    near(p.grip.length(),1)
+    near(p.force.length(),1)
+    assert.ok(p.arm>=0&&Number.isFinite(p.arm))
+    const values=demand(ex,p,ex.kg,0)
+    assert.ok(ex.keys.every(k=>values[k]>=0&&values[k]<=1))
+    if(!sign&&gear===action.gear&&f>0&&f<1)assert.ok(!assistedAt(ex,a),action.id)
+    if(ex.connected)near(moment(ex,a,12),6*9.81*p.arm)
+    count++
+   }
+  }
+ }
+}
+const biased=configure('curl',{bias:4})
+const natural=actions.curl
+const at=(ex)=>demand(ex,resolve(ex,73),5,0)
+assert.ok(at(biased).radial>at(natural).radial)
+assert.ok(at(biased).ulnar<at(natural).ulnar)
+near(moment(biased,73,5),moment(natural,73,5))
+assert.notEqual(moment(configure('curl',{shoulder:20}),73,5),moment(natural,73,5))
+assert.notEqual(moment(configure('pushdown',{height:60}),73,5),moment(actions.pushdown,73,5))
+console.log(count,'gear/pose combinations passed')
+
+
+// The narrow-grip high-hinge case used to take the bar through the hips.
+import {hinge,hipShift,stance,spinBody,E,S,W,knee} from './motion.js'
+import {ankle} from './lower.js'
+assert.equal(Object.keys(actions).length,36)
+for(const id of ['row','underRow','reverseFly','yRaise','kickback']){
+ const ex=actions[id],a=angleAt(ex,1.66)
+ const poses=ex.limits.lean.map(lean=>configure(id,{lean}))
+ const [lo,hi]=poses.map(q=>demand(q,resolve(q,a),q.kg,0))
+ assert.ok(ex.keys.slice(0,4).some(k=>Math.abs(lo[k]-hi[k])>.01),id+' responds to lean')
+ for(const gear of ex.gears){
+  for(const lean of [ex.limits.lean[0],ex.settings.lean,ex.limits.lean[1]]){
+   const e=configure(id,{gear,lean,shoulder:-12,scap:-14,width:30,wrist:28,deviation:-15,side:2})
+   let previous
+   for(let j=0;j<=120;j++){
+    const p=resolve(e,e.range[0]+(e.range[1]-e.range[0])*j/120)
+    const hip=spinBody(hinge,p.body)
+    const kneePoint=knee.clone().add(stance(p.body).kneeShift)
+    near(kneePoint.distanceTo(ankle),knee.distanceTo(ankle))
+    near(hip.distanceTo(kneePoint),hinge.distanceTo(knee))
+    near(p.elbow.distanceTo(p.root),E.distanceTo(S))
+    near(p.wrist.distanceTo(p.elbow),W.distanceTo(E))
+    near(p.center.distanceTo(p.wrist),Math.hypot(.077,.012))
+    if(e.connected){
+     near(p.hand.x,-e.settings.width/200)
+     assert.ok(p.center.z>.14,'bar must remain in front of abdomen')
+     assert.ok(p.hand.z-hip.z>.12,'bar must remain in front of the thighs')
+    }
+    if(previous)assert.ok(p.hand.distanceTo(previous)<.032,'abrupt hand jump in '+id)
+    previous=p.hand
+   }
+  }
+ }
+}
+console.log('Hinge geometry, trajectory continuity and muscle comparisons passed')
+
+import {legKeys} from './legs.js'
+import {deepNames} from './details.js'
+assert.equal(legKeys.length,12)
+assert.equal(Object.keys(deepNames).length,6)
+for(const k of [...legKeys,...Object.keys(deepNames)]){
+ assert.ok(Object.values(actions).some(a=>a.keys.includes(k)))
+ assert.ok(dataSource.existsSync(new URL('./thumbs/'+k+'.png',import.meta.url)))
+}
+for(const a of Object.values(actions).filter(a=>a.leg)){
+ for(const s of [0,1]){
+  const cfg=configure(a.id,{depth:a.limits.depth[s],lean:a.limits.lean[s]})
+  for(const t of [0,.5,1.6,2.5,4,6]){
+   const p=resolve(cfg,angleAt(cfg,t))
+   const yz=(u,v)=>Math.hypot(u.y-v.y,u.z-v.z)
+   near(yz(p.hipPoint,p.kneePoint),yz(hinge,knee))
+   near(yz(p.kneePoint,p.anklePoint),yz(knee,ankle))
+   assert.ok(p.anklePoint.y>=.07)
+   assert.equal(assistedAt(a,angleAt(a,t)),false)
+   if(t===2.5)near(a.pattern==='calf'?p.ankleAngle:p.kneeAngle,cfg.settings.depth)
+  }
+ }
+}
+assert.ok(!configure('externalRotation',{side:2}).both)
+assert.ok(at(actions.externalRotation).teresMinor>at(actions.externalRotation).subscap)
+assert.ok(at(actions.internalRotation).subscap>at(actions.internalRotation).teresMinor)
+console.log('Leg geometry, shoulder details and thumbnails passed')
