@@ -97,7 +97,7 @@ function overlay(pose){
  const columns=[[],[]]
  const ox=direction.x-origin.x,oy=direction.y-origin.y,length=Math.hypot(ox,oy)
  const dx=ox/(length||1),dy=oy/(length||1)
- const offset=ex.anchor?6:Math.min(63,length*.49)
+ const offset=ex.anchor||ex.leg?6:Math.min(63,length*.49)
  const distance=clamp(length,44,108)
  const end={x:origin.x+dx*distance,y:origin.y+dy*distance}
  const showG=el('forceOpt').checked&&visible(origin)&&length>7&&visible(end)&&end.y<H-34
@@ -108,7 +108,7 @@ function overlay(pose){
   const tip=(u,v)=>({x:end.x-dx*u+dy*v,y:end.y-dy*u-dx*v})
   path('gravity','M'+point(from)+'L'+point(tip(5,0)))
   path('arrow','M'+point(tip(8,4))+'L'+point(end)+'L'+point(tip(8,-4))+'Z')
-  const p=tip(10,end.x>W-46?-23:23)
+  const p=ex.leg?{x:origin.x+38,y:origin.y+dy*10}:tip(10,end.x>W-46?-23:23)
   position('gravityTag',clamp(p.x,17,W-17),p.y)
   labels.push({x:p.x,y:p.y,r:18,h:14})
  }
@@ -144,7 +144,9 @@ function overlay(pose){
   const tag=el('tag-'+k),show=el('labelOpt').checked&&visible(anchor)
   display(tag,show);display(el('mark-'+k),show)
   if(!show)continue
-  const right=anchors.length===1?anchor.x>W*.57:anchors.length>4?anchors.indexOf(anchor)%2===1:i%2===1
+  const right=anchors.length===1?anchor.x>W*.57:
+   anchors.length===2&&Math.abs(anchors[0].x-anchors[1].x)>2?anchor.x>anchors[1-anchors.indexOf(anchor)].x:
+   anchors.indexOf(anchor)%2===1
   columns[+right].push({k,anchor,r:tag.offsetWidth/2,h:tag.offsetHeight/2})
  }
  // Reserve space around the title, pose controls and other projected labels.
@@ -483,7 +485,7 @@ function showAtlas(){
  $('.muscles').hidden=$('.stats').hidden=true
  el('atlas').hidden=false
  activeKey=chosen.find(k=>deepInfo[k])||chosen[0]||ex.keys[0]
- el('atlasList').innerHTML=ex.keys.map((k,i)=>`<button class="atlasRow" data-key="${k}" style="--tone:${colors[i]}"><img src="${images[k]}" alt=""><strong>${anatomy[k]}</strong><small>${ex.roles[i]}</small><span class="tick">${icon('Check')}</span><i></i></button>`).join('')
+ el('atlasList').innerHTML=ex.keys.map((k,i)=>`<button class="atlasRow" data-key="${k}" style="--tone:${colors[i]}"><img src="${images[k]}" alt=""><strong>${anatomy[k]}</strong><small>${ex.roles[i]}</small><span class="atlasTick">${icon('Check')}</span><i></i></button>`).join('')
  $$('.atlasRow').forEach((n,i)=>n.onclick=()=>toggle(i))
  el('atlasList').scrollTop=0
  displayState()
@@ -493,7 +495,7 @@ function updateAtlas(levels,phase,heating){
  const k=activeKey
  setText('structure',anatomy[k]+' · '+contraction(ex,ex.keys.indexOf(k),phase))
  setText('structureInfo',legInfo[k]||deepInfo[k]||lessons[ex.id].feel)
- setText('structurePhase',deepInfo[k]?deepNote(ex.id,k,phase):ex.notes[phase])
+ setText('structurePhase',deepInfo[k]?deepNote(ex.id,k,phase):ex.notes[phase]===lessons[ex.id].feel&&!legInfo[k]?lessons[ex.id].cue:ex.notes[phase])
  $$('.atlasRow').forEach(n=>{
   const bar=n.querySelector('i')
   bar.hidden=!heating

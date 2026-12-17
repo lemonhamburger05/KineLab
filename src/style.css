@@ -589,13 +589,13 @@ main{grid-template-columns:minmax(0,1fr) clamp(336px,27.2vw,416px)}
 .atlasRow{flex:none;position:relative;overflow:hidden;justify-content:start;height:clamp(43px,5.6vh,62px);padding:0 11px 0 2px;gap:10px;border-radius:9px;border:1px solid #34373d;background:#202227}
 .atlasRow strong{font-weight:550;font-size:14px}
 .atlasRow small{color:#a8afbb;margin-left:auto}
-.atlasRow .tick{width:17px;height:17px;border-radius:5px;border:1px solid #646974;display:grid;place-items:center}
-.atlasRow .tick svg{height:14px;width:14px;color:transparent;stroke-width:3}
+.atlasRow .atlasTick{width:17px;height:17px;border-radius:5px;border:1px solid #646974;display:grid;place-items:center}
+.atlasRow .atlasTick svg{height:14px;width:14px;color:transparent;stroke-width:3}
 .atlasRow img{height:100%;filter:grayscale(.85)}
 .atlasRow i{position:absolute;height:3px;bottom:0;left:0;background:var(--tone);opacity:.25}
 .atlasRow[aria-pressed=true]{border-color:color-mix(in srgb,var(--tone) 65%,#222);background:color-mix(in srgb,var(--tone) 10%,#1a1c20)}
 .atlasRow[aria-pressed=true] i{opacity:1}
-.atlasRow[aria-pressed=true] .tick{background:var(--tone);border-color:var(--tone)}
+.atlasRow[aria-pressed=true] .atlasTick{background:var(--tone);border-color:var(--tone)}
 .atlasRow[aria-pressed=true] svg{color:#181a20}
 .atlasRow[aria-pressed=true] img{filter:none}
 .atlasRow:hover{border-color:var(--tone)}
